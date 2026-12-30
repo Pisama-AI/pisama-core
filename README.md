@@ -6,7 +6,7 @@
 [![CI](https://github.com/Pisama-AI/pisama-core/actions/workflows/ci.yml/badge.svg)](https://github.com/Pisama-AI/pisama-core/actions/workflows/ci.yml)
 [![Downloads](https://img.shields.io/pypi/dm/pisama-core)](https://pypistats.org/packages/pisama-core)
 
-Detection, scoring, and healing engine for AI agent systems. Detect failure modes like infinite loops, hallucinations, cost overruns, and coordination breakdowns in your LLM agents, entirely offline, no API keys required. Each detector returns a binary verdict per failure mode with calibrated confidence.
+Detection, scoring, and healing engine for AI agent systems. Detect failure modes like infinite loops, hallucinations, cost overruns, and coordination breakdowns in your LLM agents, entirely offline, no API keys required. Each detector reports whether it found its failure mode, with a severity and a heuristic confidence. Treat a finding as something to check.
 
 Part of the [Pisama](https://pisama.ai) platform for single-agent, multi-agent, and sub-agent failure detection.
 
@@ -96,7 +96,7 @@ Ten detectors do not run by default, because they also flag runs in which nothin
 `approval_bypass`, `completion`, `context`, `decomposition`, `derailment`,
 `exploration_safety`, `model_selection`, `persona_drift`, `reasoning_consistency`
 and `task_starvation`. Treat their findings as something to review, not as an alert.
-Turn one on by name:
+Turn one on by name, for every analysis in the process:
 
 ```python
 from pisama_core import registry
@@ -181,7 +181,7 @@ Ships trace adapters for OpenAI (Assistants, Responses, Agents SDK), AWS Bedrock
 
 ## Pisama Platform
 
-`pisama-core`'s built-in detectors run entirely offline with no API key. The hosted Pisama platform runs a larger calibrated detector set on top of those, and adds ML-based detection, LLM-as-judge verification, and a dashboard. See [pisama.ai](https://pisama.ai).
+`pisama-core`'s built-in detectors run entirely offline with no API key. The hosted Pisama platform runs a larger detector set on top of those, and adds ML-based detection, LLM-as-judge verification, and a dashboard. See [pisama.ai](https://pisama.ai).
 
 ## Design Partner Program
 
