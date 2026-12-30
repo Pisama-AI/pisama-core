@@ -24,13 +24,23 @@ asked. The default detectors now report none on either set.
   This includes the live hooks: without `approval_bypass`, a risky command that had
   no approval before it no longer gets a warning.
 - `loop` counts a repeat only when the same tool is called with the same input.
-  Reading eight different files is not a loop. Calls that fail or return nothing
-  still count whatever their input, and spans without recorded input are compared
-  by tool name, as before.
+  Reading eight different files is not a loop. Attempt numbers and timings in the
+  input are ignored. Calls that fail or return nothing still count whatever their
+  input. Calls without recorded input are compared by their output, and by tool name
+  if both are missing.
+- `loop` also reports a call, or a block of up to five calls, that repeats three times
+  with the same result, anywhere in the run, and an agent that restates the same message
+  three times. Waiting for a job that is still running does not count.
 - `overflow` measures the largest single call instead of the sum of all calls,
   which counted the conversation history again at every step. It reports nothing
   when the model's context window is not known, instead of assuming 128,000
   tokens.
+- `overflow` reports a model call that the provider refused as too long, for any model.
+  The window of the original `gpt-4` is corrected from 128,000 to 8,192 tokens, and
+  newer OpenAI and Gemini models are added.
+- Known limits, on labelled examples: `loop` finds 120 of 166 made-up loops (1.11.0:
+  73) and wrongly flags 1 of 160 healthy ones (46). `overflow` finds 22 of 75 (50) and
+  wrongly flags 1 of 71 (4).
 - The "related topics not addressed" rule in `corruption` is off. Set
   `check_related_topics = True` on the detector to use it. Structured state checks
   are unchanged.
