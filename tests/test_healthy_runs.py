@@ -252,3 +252,81 @@ def test_related_topics_rule_can_be_turned_on() -> None:
     assert not _detect(detector, trace).detected
     detector.check_related_topics = True
     assert _detect(detector, trace).detected
+
+
+# --- Loops and overflows that identical-input matching misses ---------------
+
+
+def _messages(*turns: tuple[str, str]) -> Trace:
+    trace = Trace()
+    for name, text in turns:
+        trace.create_span(name=name, kind=SpanKind.AGENT).output_data = {"content": text}
+    return trace
+
+
+def test_numbered_retry_with_the_same_error_is_a_loop() -> None:
+    trace = _calls(
+        *[
+            ("validate", {"order": "A-1", "attempt": i}, "Validation rejected: bad card")
+            for i in range(4)
+        ]
+    )
+    result = _detect(LoopDetector(), trace)
+    assert result.detected and result.severity >= 40
+
+
+def test_loop_after_a_normal_start_is_found() -> None:
+    start = [("plan", {}, "three steps"), ("read", {"path": "a.py"}, "code")]
+    stuck = [("ask_b", {"q": "status"}, "ask a"), ("ask_a", {"q": "status"}, "ask b")] * 3
+    result = _detect(LoopDetector(), _calls(*start, *stuck))
+    assert result.detected and result.severity >= 40
+
+
+def test_agent_restating_itself_is_a_loop() -> None:
+    question = "Could you tell me which region the report should cover, please?"
+    turns = [("analyst", question), ("manager", "Use the one we agreed on last week.")] * 3
+    result = _detect(LoopDetector(), _messages(*turns))
+    assert result.detected and result.severity >= 40
+
+
+@pytest.mark.parametrize("model", ["some-new-model", "gpt-4o"])
+def test_call_refused_as_too_long_is_an_overflow(model: str) -> None:
+    trace = _llm_calls(model, 1_000)
+    span = trace.create_span(name="chat", kind=SpanKind.LLM)
+    span.status = SpanStatus.ERROR
+    span.error_message = "This model's maximum context length is 128000 tokens."
+    assert _detect(OverflowDetector(), trace).severity >= 40
+
+
+def test_original_gpt_4_has_a_small_window() -> None:
+    assert _detect(OverflowDetector(), _llm_calls("gpt-4-0613", 7_300)).severity >= 40
+    assert not _detect(OverflowDetector(), _llm_calls("gpt-4-0125-preview", 7_300)).detected
+
+
+def test_status_check_with_a_changing_answer_is_not_stuck() -> None:
+    trace = _calls(*[("job_status", {"id": 7}, f"{done}% done") for done in (10, 40, 80)])
+    assert _findings(trace) == {}
+
+
+def test_waiting_for_a_job_is_not_stuck() -> None:
+    trace = _calls(*[("job_status", {"id": 7}, "still running")] * 4)
+    assert _detect(LoopDetector(), trace).severity < 40
+
+
+def test_one_templated_message_per_customer_is_not_a_loop() -> None:
+    text = (
+        "Sent the renewal reminder to customer {} with the current price list and contact details"
+    )
+    trace = _messages(*[("mailer", text.format(name)) for name in ("Ada", "Ben", "Cleo", "Dan")])
+    assert _findings(trace) == {}
+
+
+def test_batches_without_recorded_input_are_not_a_loop() -> None:
+    trace = _calls(*[("load_batch", {}, f"rows {i}000 to {i}999 loaded") for i in range(8)])
+    assert _findings(trace) == {}
+
+
+def test_answer_about_context_limits_is_not_an_overflow() -> None:
+    trace = _llm_calls("gpt-4o", 1_000)
+    trace.spans[0].output_data = {"content": "The error means: maximum context length exceeded."}
+    assert _findings(trace) == {}

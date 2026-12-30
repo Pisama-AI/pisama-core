@@ -13,6 +13,8 @@ Version History:
 - v1.0: Port from backend ContextOverflowDetector with full logic
 - v1.1: Measure the largest call instead of the sum of all calls, and stay
   silent when the model's context window is not known
+- v1.2: Report calls the provider refused because they did not fit, and correct
+  the window of gpt-4
 """
 
 import re
@@ -43,14 +45,33 @@ DEFAULT_CONTEXT_WINDOWS: dict[str, int] = {
     "claude-sonnet-4-6": 1_000_000,
     "claude-haiku-4-5": 200_000,
     # GPT models (for completeness)
-    "gpt-4": 128_000,
+    "gpt-4": 8_192,
+    "gpt-4-0125": 128_000,
+    "gpt-4-1106": 128_000,
     "gpt-4-turbo": 128_000,
     "gpt-4o": 128_000,
     "gpt-3.5-turbo": 16_385,
+    "gpt-3.5-turbo-16k": 16_385,
+    "gpt-4.1": 1_047_576,
+    "gpt-5": 400_000,
+    "gpt-5-chat": 128_000,
+    "o1": 200_000,
+    "o3": 200_000,
+    "o4-mini": 200_000,
     # Gemini
     "gemini-pro": 1_000_000,
     "gemini-1.5-pro": 2_000_000,
+    "gemini-2.5-pro": 1_048_576,
+    "gemini-2.5-flash": 1_048_576,
 }
+
+# What providers answer when a request does not fit the model's context window.
+_CONTEXT_LIMIT_ERROR = re.compile(
+    r"context_length_exceeded|maximum context length|maximum context limit|exceed context limit"
+    r"|prompt is too long|input is too long for requested model"
+    r"|exceeds the (?:maximum number of tokens allowed|available context size)",
+    re.IGNORECASE,
+)
 
 
 def _get_context_window(model: str) -> Optional[int]:
@@ -65,7 +86,8 @@ def _get_context_window(model: str) -> Optional[int]:
     # after the key means a different model ("gpt-4.1" is not "gpt-4"), while a
     # date does not ("gpt-4o-2024-08-06").
     for key in sorted(DEFAULT_CONTEXT_WINDOWS, key=len, reverse=True):
-        if re.search(re.escape(key.replace(".", "-")) + r"(?!-?\d{1,2}(?!\d))", name):
+        pattern = r"(?<![a-z0-9])" + re.escape(key.replace(".", "-")) + r"(?!-?\d{1,2}(?!\d))"
+        if re.search(pattern, name):
             return DEFAULT_CONTEXT_WINDOWS[key]
 
     return None
@@ -96,7 +118,7 @@ class OverflowDetector(BaseDetector):
 
     name = "overflow"
     description = "Detects context window exhaustion and token budget issues"
-    version = "1.1.0"
+    version = "1.2.0"
     platforms = []  # All platforms
     severity_range = (15, 95)
     realtime_capable = True
@@ -112,6 +134,11 @@ class OverflowDetector(BaseDetector):
         Extracts token usage from span attributes/metadata and compares
         against the model's context window.
         """
+        # A refused call is an overflow that happened, whatever the model.
+        refused = [s for s in trace.spans if self._was_refused_as_too_long(s)]
+        if refused:
+            return self._refused_result(refused)
+
         # Determine model and context window
         model = self._find_model(trace)
         context_window = _get_context_window(model)
@@ -124,7 +151,7 @@ class OverflowDetector(BaseDetector):
         if context_window is None or self._largest_recorded_call(trace) > context_window:
             return DetectionResult.no_issue(self.name)
 
-        expected_output_tokens = self._find_expected_output_tokens(trace)
+        expected_output_tokens = self._find_expected_output_tokens(trace, context_window)
         effective_limit = context_window - expected_output_tokens
 
         if effective_limit <= 0:
@@ -267,8 +294,32 @@ class OverflowDetector(BaseDetector):
         return "default"
 
     @staticmethod
-    def _find_expected_output_tokens(trace: Trace) -> int:
-        """Find expected output token reservation from trace."""
+    def _was_refused_as_too_long(span: Span) -> bool:
+        """True if the provider refused this call because it did not fit."""
+        if span.kind != SpanKind.LLM or not (span.status.is_failure or span.error_message):
+            return False
+        output = span.output_data or {}
+        text = (
+            f"{span.error_message or ''} {output.get('error') or ''} {output.get('content') or ''}"
+        )
+        return bool(_CONTEXT_LIMIT_ERROR.search(text))
+
+    def _refused_result(self, refused: list[Span]) -> DetectionResult:
+        """Build the result for calls that were refused as too long."""
+        summary = f"Context window exceeded: {len(refused)} model call(s) refused as too long"
+        result = DetectionResult.issue_found(
+            detector_name=self.name,
+            severity=self._severity_label_to_score("overflow"),
+            summary=summary,
+            fix_type=FixType.RESET_CONTEXT,
+            fix_instruction=self._build_fix_instruction("overflow", {}, 0),
+        )
+        result.add_evidence(description=summary, span_ids=[s.span_id for s in refused])
+        return result
+
+    @staticmethod
+    def _find_expected_output_tokens(trace: Trace, context_window: int) -> int:
+        """Find the output reservation, else assume 4,096 tokens or an eighth of a small window."""
         for span in trace.spans:
             if span.kind == SpanKind.LLM:
                 max_tokens = (
@@ -278,7 +329,7 @@ class OverflowDetector(BaseDetector):
                 )
                 if isinstance(max_tokens, int):
                     return max_tokens
-        return 4096
+        return min(4096, context_window // 8)
 
     def _compute_total_tokens(self, trace: Trace) -> int:
         """Compute how full the context window got, in tokens.
