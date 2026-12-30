@@ -52,7 +52,7 @@ def synthetic_trace() -> Trace:
 
 @pytest.mark.parametrize(
     "detector",
-    list(registry.get_enabled()),
+    list(registry.get_all()),
     ids=lambda d: d.name,
 )
 def test_detector_runs_without_crashing(detector, synthetic_trace):

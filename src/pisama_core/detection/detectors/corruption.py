@@ -210,6 +210,11 @@ class CorruptionDetector(BaseDetector):
     severity_range = (10, 100)
     realtime_capable = True
 
+    # Reports topics the output "should" have mentioned, from a fixed list of
+    # related words. A correct short answer rarely mentions them, so this is off
+    # unless set to True.
+    check_related_topics: bool = False
+
     def __init__(self) -> None:
         super().__init__()
         email_pattern = re.compile(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
@@ -276,7 +281,7 @@ class CorruptionDetector(BaseDetector):
                     evidence_span_ids.append(state_spans[i + 1].span_id)
 
         # Strategy 2: Look for text-based context corruption
-        for span in trace.spans:
+        for span in trace.spans if self.check_related_topics else []:
             task = self._extract_task(span)
             output = self._extract_output(span)
             if task and output:

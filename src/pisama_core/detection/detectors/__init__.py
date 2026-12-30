@@ -75,8 +75,24 @@ _BUILTIN_DETECTORS = [
     ExplorationSafetyDetector(),
 ]
 
+# These judge a step by comparing words or names, and flag runs in which nothing
+# went wrong. They only run when asked for: name them explicitly, or call
+# ``registry.enable("derailment")``. Before moving one back to the default set,
+# show that tests/test_healthy_runs.py still passes with it on.
+OPT_IN_DETECTORS = frozenset(
+    {
+        "approval_bypass",
+        "context",
+        "derailment",
+        "exploration_safety",
+        "model_selection",
+        "reasoning_consistency",
+        "task_starvation",
+    }
+)
+
 for detector in _BUILTIN_DETECTORS:
-    registry.register(detector)
+    registry.register(detector, opt_in=detector.name in OPT_IN_DETECTORS)
 
 __all__ = [
     "LoopDetector",

@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Healthy runs are no longer flagged. On 40 stored real agent runs, 1.11.0 reported
+a finding for every one of them, and for six small runs that did exactly what was
+asked. The default detectors now report none on either set.
+
+### Changed
+
+- Seven detectors are opt-in: `approval_bypass`, `context`, `derailment`,
+  `exploration_safety`, `model_selection`, `reasoning_consistency` and
+  `task_starvation`. They compare words or names between steps and cannot tell a
+  healthy run from a bad one. Turn one on with `registry.enable("derailment")`,
+  or pick it by name in the `pisama` wrapper. If you relied on one of them in a
+  default run, you need to do this to keep its findings.
+- `loop` counts a repeat only when the same tool is called with the same input.
+  Reading eight different files is not a loop. Calls that fail or return nothing
+  still count whatever their input, and spans without recorded input are compared
+  by tool name, as before.
+- `overflow` measures the largest single call instead of the sum of all calls,
+  which counted the conversation history again at every step. It reports nothing
+  when the model's context window is not known, instead of assuming 128,000
+  tokens.
+- The "related topics not addressed" rule in `corruption` is off. Set
+  `check_related_topics = True` on the detector to use it. Structured state checks
+  are unchanged.
+
+### Added
+
+- `DetectorRegistry.register(..., opt_in=True)` and `DetectorRegistry.is_enabled()`.
+- `tests/test_healthy_runs.py`, which fails if a healthy run is flagged. The publish
+  workflow runs it against the built wheel before anything is uploaded.
+
 ## [1.11.0] - 2026-09-10
 
 ### Changed

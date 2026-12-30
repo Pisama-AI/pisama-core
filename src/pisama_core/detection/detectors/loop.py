@@ -1,5 +1,7 @@
 """Loop detector for identifying infinite loops and stuck patterns."""
 
+import json
+import re
 from collections import Counter
 from typing import Any
 
@@ -8,12 +10,37 @@ from pisama_core.detection.result import DetectionResult, FixType
 from pisama_core.traces.enums import Platform, SpanKind
 from pisama_core.traces.models import Span, Trace
 
+# A tool result that carries nothing new: an error, or an empty result.
+_EMPTY_RESULT = re.compile(
+    r"^\s*(?:$|\[\s*\]|\{\s*\}|null|none|error\b|failed\b|not found\b"
+    r"|no (?:\w+ ){0,2}(?:results?|matches|match|data|records?|entries)\b)",
+    re.IGNORECASE,
+)
+
+
+def _call_key(span: Span) -> tuple[str, str]:
+    """Identify a tool call by its name and input.
+
+    Reading eight different files is work; reading the same file eight times is
+    a loop. Calls that fail or return nothing share one key per tool whatever
+    their input, so a retry storm with reworded queries still counts. Spans that
+    recorded no input fall back to the tool name alone.
+    """
+    output = span.output_data or {}
+    text = next((output[k] for k in ("content", "output", "result") if k in output), None)
+    if span.status.is_failure or (isinstance(text, str) and _EMPTY_RESULT.match(text)):
+        return span.name, "<nothing returned>"
+    call_input = span.attributes.get("gen_ai.tool.call.arguments") or span.input_data
+    if not call_input:
+        return span.name, ""
+    return span.name, json.dumps(call_input, sort_keys=True, default=str)
+
 
 class LoopDetector(BaseDetector):
     """Detects infinite loops, retry storms, and stuck patterns.
 
     This detector identifies:
-    - Consecutive repetition of the same tool/action
+    - Consecutive repetition of the same call (same tool, same input)
     - Cyclic patterns (A -> B -> A -> B)
     - Search spirals (expanding repeated searches)
     - Retry storms (repeated failures)
@@ -21,7 +48,7 @@ class LoopDetector(BaseDetector):
 
     name = "loop"
     description = "Detects infinite loops, retry storms, and stuck patterns"
-    version = "1.0.0"
+    version = "1.1.0"
     platforms = []  # All platforms
     severity_range = (20, 100)
     realtime_capable = True
@@ -66,7 +93,7 @@ class LoopDetector(BaseDetector):
 
         # Sort by time
         sorted_spans = sorted(tool_spans, key=lambda s: s.start_time)
-        tool_sequence = [s.name for s in sorted_spans]
+        tool_sequence = [_call_key(s) for s in sorted_spans]
 
         issues: list[str] = []
         severity = 0
@@ -125,11 +152,11 @@ class LoopDetector(BaseDetector):
     async def detect_realtime(self, span: Span, context: dict) -> DetectionResult:
         """Real-time loop detection for hooks."""
         recent_spans = context.get("recent_spans", [])
-        recent_tools = [s.name for s in recent_spans if s.kind == SpanKind.TOOL]
+        recent_tools = [_call_key(s) for s in recent_spans if s.kind == SpanKind.TOOL]
 
         # Add current span
         if span.kind == SpanKind.TOOL:
-            recent_tools.insert(0, span.name)
+            recent_tools.insert(0, _call_key(span))
 
         if len(recent_tools) < self.min_consecutive_for_warning:
             return DetectionResult.no_issue(self.name)
@@ -156,7 +183,7 @@ class LoopDetector(BaseDetector):
 
         return DetectionResult.no_issue(self.name)
 
-    def _check_consecutive(self, sequence: list[str]) -> dict[str, Any]:
+    def _check_consecutive(self, sequence: list[tuple[str, str]]) -> dict[str, Any]:
         """Check for consecutive repetitions."""
         if not sequence:
             return {"count": 0, "tool": None}
@@ -174,9 +201,9 @@ class LoopDetector(BaseDetector):
             else:
                 current_count = 1
 
-        return {"count": max_count, "tool": max_tool}
+        return {"count": max_count, "tool": max_tool[0]}
 
-    def _detect_cycle(self, sequence: list[str]) -> dict[str, Any] | None:
+    def _detect_cycle(self, sequence: list[tuple[str, str]]) -> dict[str, Any] | None:
         """Detect cyclic patterns (A -> B -> A -> B)."""
         if len(sequence) < 4:
             return None
@@ -195,15 +222,15 @@ class LoopDetector(BaseDetector):
 
             if matches >= self.min_cycle_repetitions:
                 return {
-                    "pattern": list(pattern),
+                    "pattern": [name for name, _ in pattern],
                     "count": matches,
                     "length": length,
                 }
 
         return None
 
-    def _check_diversity(self, sequence: list[str]) -> dict[str, Any]:
-        """Check tool diversity."""
+    def _check_diversity(self, sequence: list[tuple[str, str]]) -> dict[str, Any]:
+        """Check how many of the tool calls are distinct."""
         if not sequence:
             return {"ratio": 1.0, "unique": 0, "total": 0}
 
@@ -215,5 +242,5 @@ class LoopDetector(BaseDetector):
             "ratio": unique / total if total > 0 else 1.0,
             "unique": unique,
             "total": total,
-            "most_common": counts.most_common(3),
+            "most_common": [(name, n) for (name, _), n in counts.most_common(3)],
         }

@@ -11,14 +11,17 @@ including:
 
 Version History:
 - v1.0: Port from backend ContextOverflowDetector with full logic
+- v1.1: Measure the largest call instead of the sum of all calls, and stay
+  silent when the model's context window is not known
 """
 
+import re
 from typing import Any, Optional
 
 from pisama_core.detection.base import BaseDetector
 from pisama_core.detection.result import DetectionResult, FixRecommendation, FixType
 from pisama_core.traces.enums import SpanKind
-from pisama_core.traces.models import Trace
+from pisama_core.traces.models import Span, Trace
 
 # Default context windows for known models (tokens)
 DEFAULT_CONTEXT_WINDOWS: dict[str, int] = {
@@ -30,6 +33,15 @@ DEFAULT_CONTEXT_WINDOWS: dict[str, int] = {
     "claude-3.5-haiku": 200_000,
     "claude-4-opus": 1_000_000,
     "claude-4-sonnet": 200_000,
+    "claude-opus-4": 200_000,
+    "claude-opus-4-5": 200_000,
+    "claude-opus-4-6": 1_000_000,
+    "claude-opus-4-7": 1_000_000,
+    "claude-opus-4-8": 1_000_000,
+    "claude-sonnet-4": 200_000,
+    "claude-sonnet-4-5": 200_000,
+    "claude-sonnet-4-6": 1_000_000,
+    "claude-haiku-4-5": 200_000,
     # GPT models (for completeness)
     "gpt-4": 128_000,
     "gpt-4-turbo": 128_000,
@@ -38,25 +50,25 @@ DEFAULT_CONTEXT_WINDOWS: dict[str, int] = {
     # Gemini
     "gemini-pro": 1_000_000,
     "gemini-1.5-pro": 2_000_000,
-    # Default fallback
-    "default": 128_000,
 }
 
 
-def _get_context_window(model: str) -> int:
-    """Look up context window for a model, with fuzzy matching."""
-    model_lower = model.lower()
+def _get_context_window(model: str) -> Optional[int]:
+    """Look up a model's context window. None when the model is not known.
 
-    # Exact match
-    if model_lower in DEFAULT_CONTEXT_WINDOWS:
-        return DEFAULT_CONTEXT_WINDOWS[model_lower]
+    A guessed window turns ordinary runs on larger models into overflow
+    warnings, so an unknown model gets no answer rather than a default.
+    """
+    name = model.lower().replace(".", "-")
 
-    # Fuzzy match: check if model name contains a known key
-    for key, window in DEFAULT_CONTEXT_WINDOWS.items():
-        if key in model_lower:
-            return window
+    # Longest key first, so "gpt-4o" is not read as "gpt-4". A version number
+    # after the key means a different model ("gpt-4.1" is not "gpt-4"), while a
+    # date does not ("gpt-4o-2024-08-06").
+    for key in sorted(DEFAULT_CONTEXT_WINDOWS, key=len, reverse=True):
+        if re.search(re.escape(key.replace(".", "-")) + r"(?!-?\d{1,2}(?!\d))", name):
+            return DEFAULT_CONTEXT_WINDOWS[key]
 
-    return DEFAULT_CONTEXT_WINDOWS["default"]
+    return None
 
 
 def _estimate_tokens(text: str) -> int:
@@ -84,7 +96,7 @@ class OverflowDetector(BaseDetector):
 
     name = "overflow"
     description = "Detects context window exhaustion and token budget issues"
-    version = "1.0.0"
+    version = "1.1.0"
     platforms = []  # All platforms
     severity_range = (15, 95)
     realtime_capable = True
@@ -106,6 +118,12 @@ class OverflowDetector(BaseDetector):
 
         # Compute token usage
         current_tokens = self._compute_total_tokens(trace)
+
+        # A call that went through with more tokens than the listed window shows
+        # that the listed window is not the one in use.
+        if context_window is None or self._largest_recorded_call(trace) > context_window:
+            return DetectionResult.no_issue(self.name)
+
         expected_output_tokens = self._find_expected_output_tokens(trace)
         effective_limit = context_window - expected_output_tokens
 
@@ -263,55 +281,82 @@ class OverflowDetector(BaseDetector):
         return 4096
 
     def _compute_total_tokens(self, trace: Trace) -> int:
-        """Compute total token usage from trace spans.
+        """Compute how full the context window got, in tokens.
 
-        Prefers explicit token counts from span attributes, falls back to
-        estimating from text content.
+        Every LLM call sends the conversation so far, so the window holds what
+        the largest single call used. Adding the calls up counts the same
+        history again for every step. Without per-call data, the text of the
+        steps is added up as an estimate of the conversation.
         """
-        total = 0
+        largest_call = 0
+        transcript = 0
 
-        for span in trace.spans:
-            # Check for explicit token counts
-            token_count = (
-                span.attributes.get("gen_ai.usage.total_tokens")
-                or span.attributes.get("token_count")
-                or span.attributes.get("tokens")
-            )
-            if isinstance(token_count, int):
-                total += token_count
+        for span in self._call_spans(trace):
+            call_tokens = self._call_tokens(span)
+            if call_tokens:
+                largest_call = max(largest_call, call_tokens)
                 continue
+            transcript += self._output_tokens(span)
 
-            # Check input/output token counts
-            input_tokens = span.attributes.get("gen_ai.usage.input_tokens", 0)
-            output_tokens = span.attributes.get("gen_ai.usage.output_tokens", 0)
-            if isinstance(input_tokens, int) and isinstance(output_tokens, int):
-                if input_tokens > 0 or output_tokens > 0:
-                    total += input_tokens + output_tokens
-                    continue
+        return largest_call or transcript
 
-            # Estimate from content
-            if span.input_data:
-                messages = span.input_data.get("messages", [])
-                for msg in messages:
-                    if isinstance(msg, dict):
-                        content = msg.get("content", "")
-                        if isinstance(content, str):
-                            total += _estimate_tokens(content)
-                        elif isinstance(content, list):
-                            for c in content:
-                                if isinstance(c, dict):
-                                    total += _estimate_tokens(str(c.get("text", "")))
+    @classmethod
+    def _largest_recorded_call(cls, trace: Trace) -> int:
+        """Largest token count recorded for one call, 0 if none was recorded."""
+        return max((cls._recorded_tokens(span) for span in cls._call_spans(trace)), default=0)
 
-            if span.output_data:
-                content = (
-                    span.output_data.get("content")
-                    or span.output_data.get("text")
-                    or span.output_data.get("output")
-                )
-                if isinstance(content, str):
-                    total += _estimate_tokens(content)
+    @classmethod
+    def _call_spans(cls, trace: Trace) -> list[Span]:
+        """Spans to read call sizes from.
 
-        return total
+        Agent and workflow spans often carry the run's summed usage, so they are
+        left out as soon as the LLM spans carry their own.
+        """
+        llm_spans = [s for s in trace.spans if s.kind == SpanKind.LLM]
+        return llm_spans if any(cls._call_tokens(s) for s in llm_spans) else trace.spans
+
+    @staticmethod
+    def _recorded_tokens(span: Span) -> int:
+        """Token count recorded on a span, 0 if none was recorded."""
+        attributes = span.attributes
+        for key in ("gen_ai.usage.total_tokens", "token_count", "tokens"):
+            count = attributes.get(key)
+            if isinstance(count, int) and count > 0:
+                return count
+
+        input_tokens = attributes.get("gen_ai.usage.input_tokens", 0)
+        output_tokens = attributes.get("gen_ai.usage.output_tokens", 0)
+        if isinstance(input_tokens, int) and isinstance(output_tokens, int):
+            if input_tokens > 0 or output_tokens > 0:
+                return input_tokens + output_tokens
+        return 0
+
+    @classmethod
+    def _call_tokens(cls, span: Span) -> int:
+        """Tokens of one call: recorded counts first, else its message list."""
+        recorded = cls._recorded_tokens(span)
+        if recorded:
+            return recorded
+
+        total = 0
+        for msg in (span.input_data or {}).get("messages") or []:
+            if not isinstance(msg, dict):
+                continue
+            content = msg.get("content", "")
+            if isinstance(content, str):
+                total += _estimate_tokens(content)
+            elif isinstance(content, list):
+                for part in content:
+                    if isinstance(part, dict):
+                        total += _estimate_tokens(str(part.get("text", "")))
+        return total + cls._output_tokens(span) if total else 0
+
+    @staticmethod
+    def _output_tokens(span: Span) -> int:
+        """Estimated tokens of a span's output text."""
+        output = span.output_data or {}
+        content = output.get("content") or output.get("text") or output.get("output")
+        return _estimate_tokens(content) if isinstance(content, str) else 0
 
     def _compute_token_breakdown(self, trace: Trace) -> dict[str, Any]:
         """Compute token breakdown by category."""
