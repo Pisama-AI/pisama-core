@@ -19,6 +19,8 @@ asked. The default detectors now report none on either set.
   healthy run from a bad one. Turn one on with `registry.enable("derailment")`,
   or pick it by name in the `pisama` wrapper. If you relied on one of them in a
   default run, you need to do this to keep its findings.
+  This includes the live hooks: without `approval_bypass`, a risky command that had
+  no approval before it no longer gets a warning.
 - `loop` counts a repeat only when the same tool is called with the same input.
   Reading eight different files is not a loop. Calls that fail or return nothing
   still count whatever their input, and spans without recorded input are compared
