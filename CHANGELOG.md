@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-30
+
 Healthy runs are no longer flagged. On 40 stored real agent runs, 1.11.0 reported
 a finding for every one of them, and for six small runs that did exactly what was
 asked. The default detectors now report none on either set.
