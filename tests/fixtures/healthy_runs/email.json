@@ -1,0 +1,100 @@
+{
+ "trace_id": "5b73b570ce141f81993da8ac60bea77f",
+ "spans": [
+  {
+   "span_id": "fac698632e8782ea",
+   "parent_id": null,
+   "trace_id": "5b73b570ce141f81993da8ac60bea77f",
+   "name": "user_step_1",
+   "kind": "user_input",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:00+00:00",
+   "end_time": "2026-12-30T10:00:04+00:00",
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 1,
+    "step_source": "user",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:d54bcfd43e0b87f6"
+    ]
+   },
+   "events": [],
+   "input_data": {
+    "content": "Write a two sentence email to Sam that moves our Tuesday meeting to Wednesday at 10.",
+    "prompt": "Write a two sentence email to Sam that moves our Tuesday meeting to Wednesday at 10.",
+    "task": "Write a two sentence email to Sam that moves our Tuesday meeting to Wednesday at 10."
+   },
+   "output_data": {
+    "content": "Write a two sentence email to Sam that moves our Tuesday meeting to Wednesday at 10."
+   }
+  },
+  {
+   "span_id": "49d1da3fcacde471",
+   "parent_id": "fac698632e8782ea",
+   "trace_id": "5b73b570ce141f81993da8ac60bea77f",
+   "name": "agent_step_2",
+   "kind": "llm",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:04+00:00",
+   "end_time": null,
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 2,
+    "step_source": "agent",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:d54bcfd43e0b87f6"
+    ],
+    "model": "gpt-4o",
+    "gen_ai.request.model": "gpt-4o"
+   },
+   "events": [],
+   "input_data": {
+    "content": "Write a two sentence email to Sam that moves our Tuesday meeting to Wednesday at 10.",
+    "prompt": "Write a two sentence email to Sam that moves our Tuesday meeting to Wednesday at 10.",
+    "task": "Write a two sentence email to Sam that moves our Tuesday meeting to Wednesday at 10.",
+    "context": "Write a two sentence email to Sam that moves our Tuesday meeting to Wednesday at 10.",
+    "model": "gpt-4o"
+   },
+   "output_data": {
+    "content": "Hi Sam, could we move our Tuesday meeting to Wednesday at 10? Let me know if that works for you.",
+    "response": "Hi Sam, could we move our Tuesday meeting to Wednesday at 10? Let me know if that works for you.",
+    "text": "Hi Sam, could we move our Tuesday meeting to Wednesday at 10? Let me know if that works for you."
+   }
+  }
+ ],
+ "metadata": {
+  "session_id": "h5_email",
+  "user_id": null,
+  "platform": "generic",
+  "platform_version": "1",
+  "environment": "development",
+  "host": null,
+  "created_at": "2026-12-30T10:00:00+00:00",
+  "tags": {
+   "source_format": "atif",
+   "atif_schema_version": "ATIF-v1.2"
+  },
+  "custom": {
+   "source_format": "atif",
+   "atif_schema_version": "ATIF-v1.2",
+   "atif_trajectory_id": null,
+   "agent": {
+    "name": "assistant",
+    "version": "1",
+    "model_name": "gpt-4o"
+   },
+   "model": "gpt-4o",
+   "final_metrics": null
+  }
+ }
+}

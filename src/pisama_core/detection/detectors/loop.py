@@ -1,5 +1,7 @@
 """Loop detector for identifying infinite loops and stuck patterns."""
 
+import json
+import re
 from collections import Counter
 from typing import Any
 
@@ -8,12 +10,166 @@ from pisama_core.detection.result import DetectionResult, FixType
 from pisama_core.traces.enums import Platform, SpanKind
 from pisama_core.traces.models import Span, Trace
 
+# A tool result that carries nothing new: an error, or an empty result.
+_EMPTY_RESULT = re.compile(
+    r"^\s*(?:$|\[\s*\]|\{\s*\}|null|none|error\b|failed\b|not found\b"
+    r"|no (?:\w+ ){0,2}(?:results?|matches|match|data|records?|entries)\b)",
+    re.IGNORECASE,
+)
+
+
+# Asking again while a job is still running is waiting, not a loop.
+_STILL_WAITING = re.compile(
+    r"\b(?:running|pending|queued|waiting|in[ _]progress|not ready|starting)\b", re.IGNORECASE
+)
+
+# Fields that only number or time a step. "attempt 3" of a call is still that call.
+_COUNTER_FIELD = re.compile(
+    r"(?:^|_)(?:attempts?|retry|retries|iterations?|turn|superstep|poll|seq|sequence|timestamp"
+    r"|duration|latency|elapsed|(?:retry|attempt|iteration|turn|step|poll|loop)_(?:count|index|number)"
+    r"|(?:time|duration|latency|elapsed)_(?:ms|s|seconds))$",
+    re.IGNORECASE,
+)
+_COUNTER_TEXT = re.compile(
+    r"\b(attempt|retry|iteration|turn|step|try|poll|round|loop|pass)(\s*(?:#|no\.?|:)?\s*)\d+"
+    r"(?:\s*(?:/|of)\s*\d+)?",
+    re.IGNORECASE,
+)
+
+
+def _without_counters(value: Any) -> Any:
+    """Drop step numbers and times, so a numbered retry equals the first try."""
+    if isinstance(value, dict):
+        return {k: _without_counters(v) for k, v in value.items() if not _COUNTER_FIELD.search(k)}
+    if isinstance(value, list):
+        return [_without_counters(v) for v in value]
+    if isinstance(value, str):
+        return " ".join(_COUNTER_TEXT.sub(r"\1", value).split()).lower()
+    return value
+
+
+def _is_blank(value: Any) -> bool:
+    """True if there is nothing to compare in a recorded input or output."""
+    if isinstance(value, dict):
+        return all(_is_blank(v) for v in value.values())
+    return value is None or value == "" or value == []
+
+
+def _tool_input(span: Span) -> Any:
+    call_input = span.attributes.get("gen_ai.tool.call.arguments") or span.input_data
+    return None if _is_blank(call_input) else call_input
+
+
+def _output_text(span: Span) -> str:
+    output = span.output_data or {}
+    text = next((output[k] for k in ("content", "output", "result") if k in output), None)
+    return text if isinstance(text, str) else ""
+
+
+def _failed(span: Span) -> bool:
+    output = span.output_data or {}
+    text = next((output[k] for k in ("content", "output", "result") if k in output), None)
+    return span.status.is_failure or (isinstance(text, str) and bool(_EMPTY_RESULT.match(text)))
+
+
+def _call_key(span: Span) -> tuple[str, str]:
+    """Identify a tool call by its name and input.
+
+    Reading eight different files is work; reading the same file eight times is
+    a loop. Calls that fail or return nothing share one key per tool whatever
+    their input, so a retry storm with reworded queries still counts. Spans that
+    recorded no input are compared by their output, and by name if both are missing.
+    """
+    if _failed(span):
+        return span.name, "<nothing returned>"
+    call_input = _tool_input(span)
+    if call_input is None:
+        call_input = None if _is_blank(span.output_data) else span.output_data
+    if call_input is None:
+        return span.name, ""
+    return span.name, json.dumps(_without_counters(call_input), sort_keys=True, default=str)
+
+
+def _step_key(span: Span) -> tuple[str, str] | None:
+    """Identify a step by what went in and what came out. None if nothing was recorded.
+
+    The same call with the same answer made no progress. A status check whose
+    answer changes did, so it gets a new key.
+    """
+    if span.kind == SpanKind.TOOL:
+        call_input = _tool_input(span)
+        if call_input is None or _is_blank(span.output_data):
+            return None
+        parts = [_without_counters(call_input), _without_counters(span.output_data)]
+        answer = json.dumps(span.output_data, default=str)
+        if len(answer) < 200 and _STILL_WAITING.search(answer):
+            return None
+    else:
+        text = _output_text(span)
+        if len(text) < 20:
+            return None
+        parts = [_without_counters(text)]
+    return span.name, json.dumps(parts, sort_keys=True, default=str)
+
+
+def _words(span: Span) -> frozenset[str]:
+    """Words of a message. Empty if it was cut off, since the difference may be in the rest."""
+    text = _output_text(span).rstrip()
+    if text.endswith(("...", "\u2026")):
+        return frozenset()
+    return frozenset(re.findall(r"\w+", text.lower()))
+
+
+def _says_the_same(a: frozenset[str], b: frozenset[str]) -> bool:
+    """True if two messages use the same words, give or take a few that only one of them has.
+
+    One message per customer or file follows a template, so it differs from the
+    last one by a word or number on both sides. That is work, not a repeat.
+    """
+    if len(a) < 5 or len(b) < 5 or len(a & b) < 0.9 * len(a | b):
+        return False
+    return not (a - b) or not (b - a)
+
+
+def _restated(messages: list[Span]) -> list[Span]:
+    """Longest chain of messages in which one agent keeps saying the same thing.
+
+    At most one other message may come between two of them, as in an exchange
+    between two agents.
+    """
+    words = [_words(m) for m in messages]
+    chains: list[list[int]] = []
+    for i, message in enumerate(messages):
+        chain = [i]
+        for j in range(max(0, i - 2), i):
+            same_agent = messages[j].name == message.name
+            if same_agent and len(chains[j]) >= len(chain) and _says_the_same(words[j], words[i]):
+                chain = [*chains[j], i]
+        chains.append(chain)
+    longest = max(chains, key=len, default=[])
+    return [messages[i] for i in longest]
+
+
+def _repeats(sequence: list[Any], max_length: int) -> tuple[int, int, int]:
+    """Longest back-to-back repeat of a block: (times, block length, start)."""
+    best = (1, 1, 0)
+    for length in range(1, max_length + 1):
+        run = 0
+        for i in range(length, len(sequence)):
+            same = sequence[i] is not None and sequence[i] == sequence[i - length]
+            run = run + 1 if same else 0
+            # The last round may be cut off by the end of the run.
+            times = 1 + (run + (length > 1)) // length
+            if times > best[0]:
+                best = (times, length, i - run - length + 1)
+    return best
+
 
 class LoopDetector(BaseDetector):
     """Detects infinite loops, retry storms, and stuck patterns.
 
     This detector identifies:
-    - Consecutive repetition of the same tool/action
+    - Consecutive repetition of the same call (same tool, same input)
     - Cyclic patterns (A -> B -> A -> B)
     - Search spirals (expanding repeated searches)
     - Retry storms (repeated failures)
@@ -21,7 +177,7 @@ class LoopDetector(BaseDetector):
 
     name = "loop"
     description = "Detects infinite loops, retry storms, and stuck patterns"
-    version = "1.0.0"
+    version = "1.2.0"
     platforms = []  # All platforms
     severity_range = (20, 100)
     realtime_capable = True
@@ -61,12 +217,14 @@ class LoopDetector(BaseDetector):
         warn_threshold = self._get_threshold(trace, "min_consecutive_for_warning")
         crit_threshold = self._get_threshold(trace, "min_consecutive_for_critical")
 
+        stuck = self._check_no_progress(trace, tool_spans, warn_threshold)
+
         if len(tool_spans) < warn_threshold:
-            return DetectionResult.no_issue(self.name)
+            return stuck or DetectionResult.no_issue(self.name)
 
         # Sort by time
         sorted_spans = sorted(tool_spans, key=lambda s: s.start_time)
-        tool_sequence = [s.name for s in sorted_spans]
+        tool_sequence = [_call_key(s) for s in sorted_spans]
 
         issues: list[str] = []
         severity = 0
@@ -99,10 +257,10 @@ class LoopDetector(BaseDetector):
             evidence_data["diversity"] = diversity
 
         if not issues:
-            return DetectionResult.no_issue(self.name)
+            return stuck or DetectionResult.no_issue(self.name)
 
         # Cap severity
-        severity = min(100, severity)
+        severity = min(100, max(severity, stuck.severity if stuck else 0))
 
         result = DetectionResult.issue_found(
             detector_name=self.name,
@@ -122,14 +280,51 @@ class LoopDetector(BaseDetector):
 
         return result
 
+    def _check_no_progress(
+        self, trace: Trace, tool_spans: list[Span], threshold: int
+    ) -> DetectionResult | None:
+        """Find steps that repeat with the same input and the same outcome.
+
+        Tool calls may repeat as a block of up to ``max_cycle_length`` calls.
+        Messages count when one agent keeps restating itself.
+        """
+        ordered = sorted(tool_spans, key=lambda s: s.start_time)
+        times, length, start = _repeats([_step_key(s) for s in ordered], self.max_cycle_length)
+        found = ordered[start : start + times * length]
+        what = "Call"
+        if times < threshold:
+            message_kinds = (SpanKind.LLM, SpanKind.AGENT, SpanKind.AGENT_TURN, SpanKind.MESSAGE)
+            messages = [s for s in trace.spans if s.kind in message_kinds]
+            found = _restated(sorted(messages, key=lambda s: s.start_time))
+            times, length, what = len(found), 1, "Message"
+        if times < threshold:
+            return None
+
+        names = " and ".join(dict.fromkeys(f"'{s.name}'" for s in found[:length]))
+        after = "with the same result" if what == "Call" else "with almost the same words"
+        summary = f"{what} {names} repeated {times}x {after}"
+        result = DetectionResult.issue_found(
+            detector_name=self.name,
+            severity=min(80, 45 + 5 * (times - threshold)),
+            summary=summary,
+            fix_type=FixType.BREAK_LOOP,
+            fix_instruction="Stop the current loop. Try a different approach or ask the user for guidance.",
+        )
+        result.add_evidence(
+            description=summary,
+            span_ids=[s.span_id for s in found],
+            data={"repeats": times, "steps_per_round": length},
+        )
+        return result
+
     async def detect_realtime(self, span: Span, context: dict) -> DetectionResult:
         """Real-time loop detection for hooks."""
         recent_spans = context.get("recent_spans", [])
-        recent_tools = [s.name for s in recent_spans if s.kind == SpanKind.TOOL]
+        recent_tools = [_call_key(s) for s in recent_spans if s.kind == SpanKind.TOOL]
 
         # Add current span
         if span.kind == SpanKind.TOOL:
-            recent_tools.insert(0, span.name)
+            recent_tools.insert(0, _call_key(span))
 
         if len(recent_tools) < self.min_consecutive_for_warning:
             return DetectionResult.no_issue(self.name)
@@ -156,7 +351,7 @@ class LoopDetector(BaseDetector):
 
         return DetectionResult.no_issue(self.name)
 
-    def _check_consecutive(self, sequence: list[str]) -> dict[str, Any]:
+    def _check_consecutive(self, sequence: list[tuple[str, str]]) -> dict[str, Any]:
         """Check for consecutive repetitions."""
         if not sequence:
             return {"count": 0, "tool": None}
@@ -174,9 +369,9 @@ class LoopDetector(BaseDetector):
             else:
                 current_count = 1
 
-        return {"count": max_count, "tool": max_tool}
+        return {"count": max_count, "tool": max_tool[0]}
 
-    def _detect_cycle(self, sequence: list[str]) -> dict[str, Any] | None:
+    def _detect_cycle(self, sequence: list[tuple[str, str]]) -> dict[str, Any] | None:
         """Detect cyclic patterns (A -> B -> A -> B)."""
         if len(sequence) < 4:
             return None
@@ -195,15 +390,15 @@ class LoopDetector(BaseDetector):
 
             if matches >= self.min_cycle_repetitions:
                 return {
-                    "pattern": list(pattern),
+                    "pattern": [name for name, _ in pattern],
                     "count": matches,
                     "length": length,
                 }
 
         return None
 
-    def _check_diversity(self, sequence: list[str]) -> dict[str, Any]:
-        """Check tool diversity."""
+    def _check_diversity(self, sequence: list[tuple[str, str]]) -> dict[str, Any]:
+        """Check how many of the tool calls are distinct."""
         if not sequence:
             return {"ratio": 1.0, "unique": 0, "total": 0}
 
@@ -215,5 +410,5 @@ class LoopDetector(BaseDetector):
             "ratio": unique / total if total > 0 else 1.0,
             "unique": unique,
             "total": total,
-            "most_common": counts.most_common(3),
+            "most_common": [(name, n) for (name, _), n in counts.most_common(3)],
         }

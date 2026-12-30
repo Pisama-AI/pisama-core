@@ -27,7 +27,7 @@ trace = Trace()
 for i in range(8):
     trace.create_span(name="Read", kind=SpanKind.TOOL)
 
-# Run all built-in detectors
+# Run the built-in detectors
 orchestrator = DetectionOrchestrator()
 result = asyncio.run(orchestrator.analyze(trace))
 
@@ -82,13 +82,29 @@ We read every email. If you are using `pisama-core`, even just trying it out, wr
 
 | Detector | What it catches |
 |----------|----------------|
-| **Loop** | Consecutive repetitions, cyclic patterns (A->B->A->B), low tool diversity |
+| **Loop** | The same call repeated (same tool, same input), cyclic patterns (A->B->A->B), retries that return nothing |
 | **Repetition** | Similar actions with slight variations, tool dominance |
 | **Cost** | Token budget overruns, excessive LLM/tool calls |
 | **Hallucination** | Failed file operations, error rate spikes |
 | **Coordination** | Message storms, agent imbalance, handoff loops |
 
 All detectors support both **batch analysis** (full trace) and **real-time hooks** (per-span).
+
+### Opt-in detectors
+
+Ten detectors do not run by default, because they also flag runs in which nothing went wrong:
+`approval_bypass`, `completion`, `context`, `decomposition`, `derailment`,
+`exploration_safety`, `model_selection`, `persona_drift`, `reasoning_consistency`
+and `task_starvation`. Treat their findings as something to review, not as an alert.
+Turn one on by name:
+
+```python
+from pisama_core import registry
+
+registry.enable("derailment")
+```
+
+With the `pisama` wrapper, name it in the call: `pisama.analyze("trace.json", detectors=["derailment"])`.
 
 ## Use Individual Detectors
 
@@ -149,7 +165,7 @@ registry.register(MyDetector())
 - **Span** -- A single unit of work (tool call, LLM inference, agent turn) with `kind`, timing, and optional I/O data
 - **DetectionResult** -- Detector output: issue found (yes/no), severity (0-100), evidence, fix recommendation
 - **DetectorRegistry** -- Plugin system for registering detectors (built-ins auto-register on import)
-- **DetectionOrchestrator** -- Runs all registered detectors and aggregates results
+- **DetectionOrchestrator** -- Runs the enabled detectors and aggregates results
 
 ## Platform Support
 

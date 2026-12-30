@@ -1,0 +1,174 @@
+{
+ "trace_id": "5c2c0908d015fc1d351476ce8debd807",
+ "spans": [
+  {
+   "span_id": "ff3266fe2ada5573",
+   "parent_id": null,
+   "trace_id": "5c2c0908d015fc1d351476ce8debd807",
+   "name": "user_step_1",
+   "kind": "user_input",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:00+00:00",
+   "end_time": "2026-12-30T10:00:04+00:00",
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 1,
+    "step_source": "user",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:fedc35f87bfbad83"
+    ]
+   },
+   "events": [],
+   "input_data": {
+    "content": "Where is order 1182? Please tell me when it will arrive.",
+    "prompt": "Where is order 1182? Please tell me when it will arrive.",
+    "task": "Where is order 1182? Please tell me when it will arrive."
+   },
+   "output_data": {
+    "content": "Where is order 1182? Please tell me when it will arrive."
+   }
+  },
+  {
+   "span_id": "e609f35940b741a8",
+   "parent_id": "ff3266fe2ada5573",
+   "trace_id": "5c2c0908d015fc1d351476ce8debd807",
+   "name": "agent_step_2",
+   "kind": "llm",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:04+00:00",
+   "end_time": "2026-12-30T10:00:06+00:00",
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 2,
+    "step_source": "agent",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:fedc35f87bfbad83"
+    ],
+    "model": "gpt-4o",
+    "gen_ai.request.model": "gpt-4o"
+   },
+   "events": [],
+   "input_data": {
+    "content": "Where is order 1182? Please tell me when it will arrive.",
+    "prompt": "Where is order 1182? Please tell me when it will arrive.",
+    "task": "Where is order 1182? Please tell me when it will arrive.",
+    "context": "Where is order 1182? Please tell me when it will arrive.",
+    "model": "gpt-4o"
+   },
+   "output_data": {
+    "content": "I will look up order 1182.",
+    "response": "I will look up order 1182.",
+    "text": "I will look up order 1182."
+   }
+  },
+  {
+   "span_id": "93daecd2ff5feba2",
+   "parent_id": "e609f35940b741a8",
+   "trace_id": "5c2c0908d015fc1d351476ce8debd807",
+   "name": "get_order",
+   "kind": "tool",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:04+00:00",
+   "end_time": null,
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 2,
+    "step_source": "agent",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:fedc35f87bfbad83"
+    ],
+    "model": "gpt-4o",
+    "gen_ai.request.model": "gpt-4o",
+    "tool_call_id": "c2",
+    "sub_index": 1
+   },
+   "events": [],
+   "input_data": {
+    "order_id": "1182"
+   },
+   "output_data": {
+    "content": "{\"order_id\": \"1182\", \"status\": \"shipped\", \"carrier\": \"UPS\", \"eta\": \"2027-01-02\"}",
+    "output": "{\"order_id\": \"1182\", \"status\": \"shipped\", \"carrier\": \"UPS\", \"eta\": \"2027-01-02\"}",
+    "result": "{\"order_id\": \"1182\", \"status\": \"shipped\", \"carrier\": \"UPS\", \"eta\": \"2027-01-02\"}"
+   }
+  },
+  {
+   "span_id": "497f17e15e9ff328",
+   "parent_id": "e609f35940b741a8",
+   "trace_id": "5c2c0908d015fc1d351476ce8debd807",
+   "name": "agent_step_3",
+   "kind": "llm",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:06+00:00",
+   "end_time": null,
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 3,
+    "step_source": "agent",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:fedc35f87bfbad83"
+    ],
+    "model": "gpt-4o",
+    "gen_ai.request.model": "gpt-4o"
+   },
+   "events": [],
+   "input_data": {
+    "content": "Where is order 1182? Please tell me when it will arrive.",
+    "prompt": "Where is order 1182? Please tell me when it will arrive.",
+    "task": "Where is order 1182? Please tell me when it will arrive.",
+    "context": "Where is order 1182? Please tell me when it will arrive.",
+    "model": "gpt-4o"
+   },
+   "output_data": {
+    "content": "Order 1182 has shipped with UPS and should arrive on January 2, 2027.",
+    "response": "Order 1182 has shipped with UPS and should arrive on January 2, 2027.",
+    "text": "Order 1182 has shipped with UPS and should arrive on January 2, 2027."
+   }
+  }
+ ],
+ "metadata": {
+  "session_id": "h3_order",
+  "user_id": null,
+  "platform": "generic",
+  "platform_version": "1",
+  "environment": "development",
+  "host": null,
+  "created_at": "2026-12-30T10:00:00+00:00",
+  "tags": {
+   "source_format": "atif",
+   "atif_schema_version": "ATIF-v1.2"
+  },
+  "custom": {
+   "source_format": "atif",
+   "atif_schema_version": "ATIF-v1.2",
+   "atif_trajectory_id": null,
+   "agent": {
+    "name": "assistant",
+    "version": "1",
+    "model_name": "gpt-4o"
+   },
+   "model": "gpt-4o",
+   "final_metrics": null
+  }
+ }
+}

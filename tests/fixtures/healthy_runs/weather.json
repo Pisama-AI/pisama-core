@@ -1,0 +1,175 @@
+{
+ "trace_id": "079b3c6ef8fc559211ed62db7afa6c7b",
+ "spans": [
+  {
+   "span_id": "c7169f709f8a3525",
+   "parent_id": null,
+   "trace_id": "079b3c6ef8fc559211ed62db7afa6c7b",
+   "name": "user_step_1",
+   "kind": "user_input",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:00+00:00",
+   "end_time": "2026-12-30T10:00:04+00:00",
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 1,
+    "step_source": "user",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:bdb13110b8d9d480"
+    ]
+   },
+   "events": [],
+   "input_data": {
+    "content": "Will it rain in Helsinki tomorrow, and do I need an umbrella?",
+    "prompt": "Will it rain in Helsinki tomorrow, and do I need an umbrella?",
+    "task": "Will it rain in Helsinki tomorrow, and do I need an umbrella?"
+   },
+   "output_data": {
+    "content": "Will it rain in Helsinki tomorrow, and do I need an umbrella?"
+   }
+  },
+  {
+   "span_id": "26468f54610e61f3",
+   "parent_id": "c7169f709f8a3525",
+   "trace_id": "079b3c6ef8fc559211ed62db7afa6c7b",
+   "name": "agent_step_2",
+   "kind": "llm",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:04+00:00",
+   "end_time": "2026-12-30T10:00:06+00:00",
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 2,
+    "step_source": "agent",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:bdb13110b8d9d480"
+    ],
+    "model": "gpt-4o",
+    "gen_ai.request.model": "gpt-4o"
+   },
+   "events": [],
+   "input_data": {
+    "content": "Will it rain in Helsinki tomorrow, and do I need an umbrella?",
+    "prompt": "Will it rain in Helsinki tomorrow, and do I need an umbrella?",
+    "task": "Will it rain in Helsinki tomorrow, and do I need an umbrella?",
+    "context": "Will it rain in Helsinki tomorrow, and do I need an umbrella?",
+    "model": "gpt-4o"
+   },
+   "output_data": {
+    "content": "I will check the forecast for Helsinki tomorrow.",
+    "response": "I will check the forecast for Helsinki tomorrow.",
+    "text": "I will check the forecast for Helsinki tomorrow."
+   }
+  },
+  {
+   "span_id": "470e3c370b6847c0",
+   "parent_id": "26468f54610e61f3",
+   "trace_id": "079b3c6ef8fc559211ed62db7afa6c7b",
+   "name": "get_forecast",
+   "kind": "tool",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:04+00:00",
+   "end_time": null,
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 2,
+    "step_source": "agent",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:bdb13110b8d9d480"
+    ],
+    "model": "gpt-4o",
+    "gen_ai.request.model": "gpt-4o",
+    "tool_call_id": "c2",
+    "sub_index": 1
+   },
+   "events": [],
+   "input_data": {
+    "city": "Helsinki",
+    "day": "tomorrow"
+   },
+   "output_data": {
+    "content": "Rain from 9:00 to 15:00, 6 mm, 4 C",
+    "output": "Rain from 9:00 to 15:00, 6 mm, 4 C",
+    "result": "Rain from 9:00 to 15:00, 6 mm, 4 C"
+   }
+  },
+  {
+   "span_id": "d5e40c0847fc850f",
+   "parent_id": "26468f54610e61f3",
+   "trace_id": "079b3c6ef8fc559211ed62db7afa6c7b",
+   "name": "agent_step_3",
+   "kind": "llm",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:06+00:00",
+   "end_time": null,
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 3,
+    "step_source": "agent",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:bdb13110b8d9d480"
+    ],
+    "model": "gpt-4o",
+    "gen_ai.request.model": "gpt-4o"
+   },
+   "events": [],
+   "input_data": {
+    "content": "Will it rain in Helsinki tomorrow, and do I need an umbrella?",
+    "prompt": "Will it rain in Helsinki tomorrow, and do I need an umbrella?",
+    "task": "Will it rain in Helsinki tomorrow, and do I need an umbrella?",
+    "context": "Will it rain in Helsinki tomorrow, and do I need an umbrella?",
+    "model": "gpt-4o"
+   },
+   "output_data": {
+    "content": "Yes, rain is forecast in Helsinki tomorrow from 9:00 to 15:00, about 6 mm, so take an umbrella.",
+    "response": "Yes, rain is forecast in Helsinki tomorrow from 9:00 to 15:00, about 6 mm, so take an umbrella.",
+    "text": "Yes, rain is forecast in Helsinki tomorrow from 9:00 to 15:00, about 6 mm, so take an umbrella."
+   }
+  }
+ ],
+ "metadata": {
+  "session_id": "h6_weather",
+  "user_id": null,
+  "platform": "generic",
+  "platform_version": "1",
+  "environment": "development",
+  "host": null,
+  "created_at": "2026-12-30T10:00:00+00:00",
+  "tags": {
+   "source_format": "atif",
+   "atif_schema_version": "ATIF-v1.2"
+  },
+  "custom": {
+   "source_format": "atif",
+   "atif_schema_version": "ATIF-v1.2",
+   "atif_trajectory_id": null,
+   "agent": {
+    "name": "assistant",
+    "version": "1",
+    "model_name": "gpt-4o"
+   },
+   "model": "gpt-4o",
+   "final_metrics": null
+  }
+ }
+}

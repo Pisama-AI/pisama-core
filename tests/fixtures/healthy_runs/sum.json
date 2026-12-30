@@ -1,0 +1,174 @@
+{
+ "trace_id": "c872414e30e0475fb452d0ff9ea5f85d",
+ "spans": [
+  {
+   "span_id": "1bfdaa8e5e5553fb",
+   "parent_id": null,
+   "trace_id": "c872414e30e0475fb452d0ff9ea5f85d",
+   "name": "user_step_1",
+   "kind": "user_input",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:00+00:00",
+   "end_time": "2026-12-30T10:00:04+00:00",
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 1,
+    "step_source": "user",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:70bb28915f4a6faa"
+    ]
+   },
+   "events": [],
+   "input_data": {
+    "content": "What is 1,284 plus 3,917?",
+    "prompt": "What is 1,284 plus 3,917?",
+    "task": "What is 1,284 plus 3,917?"
+   },
+   "output_data": {
+    "content": "What is 1,284 plus 3,917?"
+   }
+  },
+  {
+   "span_id": "e75539d09b68bafd",
+   "parent_id": "1bfdaa8e5e5553fb",
+   "trace_id": "c872414e30e0475fb452d0ff9ea5f85d",
+   "name": "agent_step_2",
+   "kind": "llm",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:04+00:00",
+   "end_time": "2026-12-30T10:00:06+00:00",
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 2,
+    "step_source": "agent",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:70bb28915f4a6faa"
+    ],
+    "model": "gpt-4o",
+    "gen_ai.request.model": "gpt-4o"
+   },
+   "events": [],
+   "input_data": {
+    "content": "What is 1,284 plus 3,917?",
+    "prompt": "What is 1,284 plus 3,917?",
+    "task": "What is 1,284 plus 3,917?",
+    "context": "What is 1,284 plus 3,917?",
+    "model": "gpt-4o"
+   },
+   "output_data": {
+    "content": "I will add 1,284 and 3,917 with the calculator.",
+    "response": "I will add 1,284 and 3,917 with the calculator.",
+    "text": "I will add 1,284 and 3,917 with the calculator."
+   }
+  },
+  {
+   "span_id": "7d8d1bdf97a64278",
+   "parent_id": "e75539d09b68bafd",
+   "trace_id": "c872414e30e0475fb452d0ff9ea5f85d",
+   "name": "calculator",
+   "kind": "tool",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:04+00:00",
+   "end_time": null,
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 2,
+    "step_source": "agent",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:70bb28915f4a6faa"
+    ],
+    "model": "gpt-4o",
+    "gen_ai.request.model": "gpt-4o",
+    "tool_call_id": "c2",
+    "sub_index": 1
+   },
+   "events": [],
+   "input_data": {
+    "expression": "1284 + 3917"
+   },
+   "output_data": {
+    "content": "5201",
+    "output": "5201",
+    "result": "5201"
+   }
+  },
+  {
+   "span_id": "94e8a0a4052f8bb8",
+   "parent_id": "e75539d09b68bafd",
+   "trace_id": "c872414e30e0475fb452d0ff9ea5f85d",
+   "name": "agent_step_3",
+   "kind": "llm",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:06+00:00",
+   "end_time": null,
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 3,
+    "step_source": "agent",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:70bb28915f4a6faa"
+    ],
+    "model": "gpt-4o",
+    "gen_ai.request.model": "gpt-4o"
+   },
+   "events": [],
+   "input_data": {
+    "content": "What is 1,284 plus 3,917?",
+    "prompt": "What is 1,284 plus 3,917?",
+    "task": "What is 1,284 plus 3,917?",
+    "context": "What is 1,284 plus 3,917?",
+    "model": "gpt-4o"
+   },
+   "output_data": {
+    "content": "1,284 plus 3,917 is 5,201.",
+    "response": "1,284 plus 3,917 is 5,201.",
+    "text": "1,284 plus 3,917 is 5,201."
+   }
+  }
+ ],
+ "metadata": {
+  "session_id": "h2_sum",
+  "user_id": null,
+  "platform": "generic",
+  "platform_version": "1",
+  "environment": "development",
+  "host": null,
+  "created_at": "2026-12-30T10:00:00+00:00",
+  "tags": {
+   "source_format": "atif",
+   "atif_schema_version": "ATIF-v1.2"
+  },
+  "custom": {
+   "source_format": "atif",
+   "atif_schema_version": "ATIF-v1.2",
+   "atif_trajectory_id": null,
+   "agent": {
+    "name": "assistant",
+    "version": "1",
+    "model_name": "gpt-4o"
+   },
+   "model": "gpt-4o",
+   "final_metrics": null
+  }
+ }
+}

@@ -7,6 +7,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-30
+
+Healthy runs are no longer flagged. On 40 stored real agent runs, 1.11.0 reported
+a finding for every one of them, and for six small runs that did exactly what was
+asked. The default detectors now report none on either set.
+
+### Changed
+
+- Ten detectors are opt-in: `approval_bypass`, `completion`, `context`, `decomposition`, `derailment`,
+  `exploration_safety`, `model_selection`, `persona_drift`, `reasoning_consistency`
+  and `task_starvation`. They compare words or names between steps and cannot tell a
+  healthy run from a bad one. Turn one on with `registry.enable("derailment")`,
+  or pick it by name in the `pisama` wrapper. If you relied on one of them in a
+  default run, you need to do this to keep its findings.
+  This includes the live hooks: without `approval_bypass`, a risky command that had
+  no approval before it no longer gets a warning.
+- `loop` counts a repeat only when the same tool is called with the same input.
+  Reading eight different files is not a loop. Attempt numbers and timings in the
+  input are ignored. Calls that fail or return nothing still count whatever their
+  input. Calls without recorded input are compared by their output, and by tool name
+  if both are missing.
+- `loop` also reports a call, or a block of up to five calls, that repeats three times
+  with the same result, anywhere in the run, and an agent that restates the same message
+  three times. Waiting for a job that is still running does not count.
+- `overflow` measures the largest single call instead of the sum of all calls,
+  which counted the conversation history again at every step. It reports nothing
+  when the model's context window is not known, instead of assuming 128,000
+  tokens.
+- `overflow` reports a model call that the provider refused as too long, for any model.
+  The window of the original `gpt-4` is corrected from 128,000 to 8,192 tokens, and
+  newer OpenAI and Gemini models are added.
+- Known limits, on labelled examples: `loop` finds 120 of 166 made-up loops (1.11.0:
+  73) and wrongly flags 1 of 160 healthy ones (46). `overflow` finds 22 of 75 (50) and
+  wrongly flags 1 of 71 (4).
+- The "related topics not addressed" rule in `corruption` is off. Set
+  `check_related_topics = True` on the detector to use it. Structured state checks
+  are unchanged.
+
+### Added
+
+- `DetectorRegistry.register(..., opt_in=True)` and `DetectorRegistry.is_enabled()`.
+- `tests/test_healthy_runs.py`, which fails if a healthy run is flagged. The publish
+  workflow runs it against the built wheel before anything is uploaded.
+
 ## [1.11.0] - 2026-09-10
 
 ### Changed

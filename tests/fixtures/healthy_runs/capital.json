@@ -1,0 +1,174 @@
+{
+ "trace_id": "ea3804267e52f2e88cb4faaaedcee2c4",
+ "spans": [
+  {
+   "span_id": "a3e615c7f1b67ba2",
+   "parent_id": null,
+   "trace_id": "ea3804267e52f2e88cb4faaaedcee2c4",
+   "name": "user_step_1",
+   "kind": "user_input",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:00+00:00",
+   "end_time": "2026-12-30T10:00:04+00:00",
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 1,
+    "step_source": "user",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:45f09da19394d7e0"
+    ]
+   },
+   "events": [],
+   "input_data": {
+    "content": "What is the capital of France?",
+    "prompt": "What is the capital of France?",
+    "task": "What is the capital of France?"
+   },
+   "output_data": {
+    "content": "What is the capital of France?"
+   }
+  },
+  {
+   "span_id": "53059b5ba8785213",
+   "parent_id": "a3e615c7f1b67ba2",
+   "trace_id": "ea3804267e52f2e88cb4faaaedcee2c4",
+   "name": "agent_step_2",
+   "kind": "llm",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:04+00:00",
+   "end_time": "2026-12-30T10:00:06+00:00",
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 2,
+    "step_source": "agent",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:45f09da19394d7e0"
+    ],
+    "model": "gpt-4o",
+    "gen_ai.request.model": "gpt-4o"
+   },
+   "events": [],
+   "input_data": {
+    "content": "What is the capital of France?",
+    "prompt": "What is the capital of France?",
+    "task": "What is the capital of France?",
+    "context": "What is the capital of France?",
+    "model": "gpt-4o"
+   },
+   "output_data": {
+    "content": "I will look up the capital of France.",
+    "response": "I will look up the capital of France.",
+    "text": "I will look up the capital of France."
+   }
+  },
+  {
+   "span_id": "55ca62fd1c2fadc4",
+   "parent_id": "53059b5ba8785213",
+   "trace_id": "ea3804267e52f2e88cb4faaaedcee2c4",
+   "name": "search",
+   "kind": "tool",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:04+00:00",
+   "end_time": null,
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 2,
+    "step_source": "agent",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:45f09da19394d7e0"
+    ],
+    "model": "gpt-4o",
+    "gen_ai.request.model": "gpt-4o",
+    "tool_call_id": "c2",
+    "sub_index": 1
+   },
+   "events": [],
+   "input_data": {
+    "query": "capital of France"
+   },
+   "output_data": {
+    "content": "The capital of France is Paris.",
+    "output": "The capital of France is Paris.",
+    "result": "The capital of France is Paris."
+   }
+  },
+  {
+   "span_id": "06b46e0a7b4718b3",
+   "parent_id": "53059b5ba8785213",
+   "trace_id": "ea3804267e52f2e88cb4faaaedcee2c4",
+   "name": "agent_step_3",
+   "kind": "llm",
+   "platform": "generic",
+   "platform_metadata": {},
+   "start_time": "2026-12-30T10:00:06+00:00",
+   "end_time": null,
+   "status": "ok",
+   "error_message": null,
+   "attributes": {
+    "source_format": "atif",
+    "step_id": 3,
+    "step_source": "agent",
+    "agent_id": "assistant",
+    "agent_name": "assistant",
+    "atif_trajectory_path": [
+     "$document:45f09da19394d7e0"
+    ],
+    "model": "gpt-4o",
+    "gen_ai.request.model": "gpt-4o"
+   },
+   "events": [],
+   "input_data": {
+    "content": "What is the capital of France?",
+    "prompt": "What is the capital of France?",
+    "task": "What is the capital of France?",
+    "context": "What is the capital of France?",
+    "model": "gpt-4o"
+   },
+   "output_data": {
+    "content": "The capital of France is Paris.",
+    "response": "The capital of France is Paris.",
+    "text": "The capital of France is Paris."
+   }
+  }
+ ],
+ "metadata": {
+  "session_id": "h1_capital",
+  "user_id": null,
+  "platform": "generic",
+  "platform_version": "1",
+  "environment": "development",
+  "host": null,
+  "created_at": "2026-12-30T10:00:00+00:00",
+  "tags": {
+   "source_format": "atif",
+   "atif_schema_version": "ATIF-v1.2"
+  },
+  "custom": {
+   "source_format": "atif",
+   "atif_schema_version": "ATIF-v1.2",
+   "atif_trajectory_id": null,
+   "agent": {
+    "name": "assistant",
+    "version": "1",
+    "model_name": "gpt-4o"
+   },
+   "model": "gpt-4o",
+   "final_metrics": null
+  }
+ }
+}

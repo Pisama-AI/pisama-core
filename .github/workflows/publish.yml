@@ -40,6 +40,14 @@ jobs:
       - name: Validate package metadata
         run: python -m twine check dist/*
 
+      - name: Check that the built wheel does not flag healthy runs
+        run: |
+          python -m venv /tmp/healthy-runs
+          /tmp/healthy-runs/bin/python -m pip install --quiet dist/*.whl pytest
+          cp -r tests /tmp/healthy-runs/tests
+          cd /tmp/healthy-runs
+          bin/python -m pytest -q -c /dev/null --rootdir . tests/test_healthy_runs.py
+
       - name: Upload artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

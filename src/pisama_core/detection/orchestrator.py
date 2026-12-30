@@ -278,7 +278,7 @@ class DetectionOrchestrator:
             "detectors": [
                 {
                     "name": d.name,
-                    "enabled": d.enabled,
+                    "enabled": self.registry.is_enabled(d.name),
                     "realtime": d.realtime_capable,
                     "platforms": [str(p) for p in d.platforms] if d.platforms else ["all"],
                 }
