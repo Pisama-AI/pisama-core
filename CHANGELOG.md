@@ -15,9 +15,9 @@ asked. The default detectors now report none on either set.
 
 ### Changed
 
-- Seven detectors are opt-in: `approval_bypass`, `context`, `derailment`,
-  `exploration_safety`, `model_selection`, `reasoning_consistency` and
-  `task_starvation`. They compare words or names between steps and cannot tell a
+- Ten detectors are opt-in: `approval_bypass`, `completion`, `context`, `decomposition`, `derailment`,
+  `exploration_safety`, `model_selection`, `persona_drift`, `reasoning_consistency`
+  and `task_starvation`. They compare words or names between steps and cannot tell a
   healthy run from a bad one. Turn one on with `registry.enable("derailment")`,
   or pick it by name in the `pisama` wrapper. If you relied on one of them in a
   default run, you need to do this to keep its findings.

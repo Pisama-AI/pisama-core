@@ -82,10 +82,13 @@ _BUILTIN_DETECTORS = [
 OPT_IN_DETECTORS = frozenset(
     {
         "approval_bypass",
+        "completion",
         "context",
+        "decomposition",
         "derailment",
         "exploration_safety",
         "model_selection",
+        "persona_drift",
         "reasoning_consistency",
         "task_starvation",
     }

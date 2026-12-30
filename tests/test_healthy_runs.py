@@ -110,6 +110,47 @@ def test_overflow_needs_a_known_window(model: str, tokens: int) -> None:
     assert not _detect(OverflowDetector(), _llm_calls(model, tokens)).detected
 
 
+@pytest.mark.parametrize(
+    ("kind", "attributes", "task", "reply"),
+    [
+        (
+            SpanKind.LLM,
+            {"system_prompt": "You are a friendly support agent for an online shoe shop."},
+            "Where is my order 1182?",
+            "Your order 1182 left our warehouse on Tuesday and should arrive on Friday.",
+        ),
+        (
+            SpanKind.LLM,
+            {"system_prompt": "You are a senior Python engineer. Fix bugs and run the tests."},
+            "Fix the off-by-one in pages()",
+            "I changed range(1, n) to range(1, n + 1) in pages(). All 12 tests pass.",
+        ),
+        (
+            SpanKind.TASK,
+            {},
+            "Add a dark mode toggle to the settings page and write a test for it",
+            "Done. I added a dark mode toggle to the settings page, and the new test passes.",
+        ),
+        (
+            SpanKind.TASK,
+            {},
+            "Find the cheapest flight from Helsinki to London on May 3",
+            "The cheapest is Finnair AY1331 at 89 euros, leaving 07:50.",
+        ),
+    ],
+    ids=["support-reply", "bug-fix", "finished-task", "short-answer"],
+)
+def test_good_reply_is_not_flagged(
+    kind: SpanKind, attributes: dict[str, Any], task: str, reply: str
+) -> None:
+    trace = Trace()
+    span = trace.create_span(name="agent", kind=kind)
+    span.input_data = {"task": task, "messages": [{"role": "user", "content": task}]}
+    span.output_data = {"content": reply}
+    span.attributes = attributes
+    assert _findings(trace) == {}
+
+
 # --- Real failures are still found --------------------------------------------
 
 

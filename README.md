@@ -92,9 +92,10 @@ All detectors support both **batch analysis** (full trace) and **real-time hooks
 
 ### Opt-in detectors
 
-Seven detectors do not run by default, because they also flag runs in which nothing went wrong:
-`approval_bypass`, `context`, `derailment`, `exploration_safety`, `model_selection`,
-`reasoning_consistency` and `task_starvation`. Treat their findings as something to review, not as an alert.
+Ten detectors do not run by default, because they also flag runs in which nothing went wrong:
+`approval_bypass`, `completion`, `context`, `decomposition`, `derailment`,
+`exploration_safety`, `model_selection`, `persona_drift`, `reasoning_consistency`
+and `task_starvation`. Treat their findings as something to review, not as an alert.
 Turn one on by name:
 
 ```python
