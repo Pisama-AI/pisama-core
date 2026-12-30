@@ -321,6 +321,13 @@ def test_one_templated_message_per_customer_is_not_a_loop() -> None:
     assert _findings(trace) == {}
 
 
+def test_messages_cut_off_when_stored_are_not_compared() -> None:
+    prompt = (
+        "You are the engineer. Here is the plan, the open file and the task you must do next..."
+    )
+    assert _findings(_messages(*[("engineer", prompt)] * 4)) == {}
+
+
 def test_batches_without_recorded_input_are_not_a_loop() -> None:
     trace = _calls(*[("load_batch", {}, f"rows {i}000 to {i}999 loaded") for i in range(8)])
     assert _findings(trace) == {}

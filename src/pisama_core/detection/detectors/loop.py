@@ -113,7 +113,11 @@ def _step_key(span: Span) -> tuple[str, str] | None:
 
 
 def _words(span: Span) -> frozenset[str]:
-    return frozenset(re.findall(r"\w+", _output_text(span).lower()))
+    """Words of a message. Empty if it was cut off, since the difference may be in the rest."""
+    text = _output_text(span).rstrip()
+    if text.endswith(("...", "\u2026")):
+        return frozenset()
+    return frozenset(re.findall(r"\w+", text.lower()))
 
 
 def _says_the_same(a: frozenset[str], b: frozenset[str]) -> bool:
