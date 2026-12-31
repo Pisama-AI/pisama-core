@@ -28,6 +28,8 @@ what already happened.
 
 from __future__ import annotations
 
+import functools
+import logging
 import threading
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional
@@ -35,6 +37,8 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 from pisama_core.traces.enums import Platform, SpanKind, SpanStatus
 from pisama_core.traces.models import Span, Trace, TraceMetadata
 from pisama_core.utils.time_utils import parse_iso_datetime
+
+logger = logging.getLogger("pisama_core")
 
 __all__ = [
     "PisamaTracingProcessor",
@@ -322,6 +326,19 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _safe(callback: Callable[..., None]) -> Callable[..., None]:
+    """For what the SDK calls inside the program's run: an error goes to the log only."""
+
+    @functools.wraps(callback)
+    def call(*args: Any) -> None:
+        try:
+            callback(*args)
+        except Exception:
+            logger.warning("Pisama could not record a run. The run goes on.", exc_info=True)
+
+    return call
+
+
 class PisamaTracingProcessor:
     """A `TracingProcessor` for the OpenAI Agents SDK.
 
@@ -353,7 +370,9 @@ class PisamaTracingProcessor:
     def __init__(self, on_trace: Optional[Callable[[Trace], None]] = None) -> None:
         """
         Args:
-            on_trace: Called with the parsed `Trace` when a run completes. If
+            on_trace: Called with the parsed `Trace` when a run completes. The run
+                waits for it, so do slow work such as an upload in a thread. An
+                error in it goes to the log and not to the run. If
                 omitted, traces are parsed and dropped, which is only useful for
                 measuring overhead.
         """
@@ -369,6 +388,7 @@ class PisamaTracingProcessor:
     def on_span_start(self, span: Any) -> None:
         return None
 
+    @_safe
     def on_span_end(self, span: Any) -> None:
         exported = _export(span)
         if not exported:
@@ -377,6 +397,7 @@ class PisamaTracingProcessor:
         with self._lock:
             self._spans.setdefault(trace_id, []).append(exported)
 
+    @_safe
     def on_trace_end(self, trace: Any) -> None:
         exported = _export(trace)
         if not exported:
