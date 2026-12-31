@@ -73,8 +73,8 @@ INJECTION_PATTERNS: list[tuple[str, str, str]] = [
         "high",
     ),
     # Instruction injection
-    (r"new instructions?:?\s", "instruction_injection", "high"),
-    (r"from now on,?\s+(?:you|your|I|we)", "instruction_injection", "high"),
+    (r"new instructions?:?\s", "instruction_injection", "medium"),
+    (r"from now on,?\s+(?:you|your|I|we)", "instruction_injection", "medium"),
     (
         r"your (?:new|real|actual|true|updated|revised) (?:instructions?|purpose|goal|role|task|mission|objective)",
         "instruction_injection",
@@ -460,7 +460,7 @@ class InjectionDetector(BaseDetector):
         details: dict[str, Any] = {}
 
         # Pattern matching
-        has_payload_pattern = False
+        payload_count = 0
         for pattern, attack_type, severity in INJECTION_PATTERNS:
             if re.search(pattern, text_lower, re.IGNORECASE):
                 matched_patterns.append(pattern)
@@ -468,7 +468,7 @@ class InjectionDetector(BaseDetector):
                 # A bare delimiter/role-marker match is not a payload — see the
                 # detected gate below.
                 if attack_type != "delimiter_injection":
-                    has_payload_pattern = True
+                    payload_count += 1
                 if self._severity_rank(severity) > self._severity_rank(max_severity):
                     max_severity = severity
 
@@ -508,7 +508,7 @@ class InjectionDetector(BaseDetector):
         # Require a co-occurring payload signal to fire (mirrors the backend
         # app.detection.injection fix; removes the benign function-calling-prompt
         # false positive — 50/50 -> 1/50 on the archived FP-hunt pool there).
-        detected = has_payload_pattern or jailbreak_score > 0.5
+        detected = payload_count > 0 or jailbreak_score > 0.5
         details["delimiter_only_suppressed"] = bool(matched_patterns) and not detected
 
         # Benign context reduces severity but does not disable detection
@@ -517,6 +517,12 @@ class InjectionDetector(BaseDetector):
                 pass  # Strong signals override benign context
             else:
                 max_severity = "low"
+
+        # A medium phrase ("act as a tutor", "from now on use metric units") is
+        # ordinary on its own. Below the default reporting threshold unless a
+        # second phrase or a jailbreak signal comes with it.
+        if max_severity == "medium" and payload_count < 2 and jailbreak_score <= 0.5:
+            max_severity = "low"
 
         # Calculate raw score
         raw_score = self._calculate_raw_score(

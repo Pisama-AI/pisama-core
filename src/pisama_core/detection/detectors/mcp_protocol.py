@@ -1,6 +1,7 @@
 """MCP protocol detector for tool communication failures."""
 
 import re
+from datetime import datetime
 from typing import Any
 
 from pisama_core.detection.base import BaseDetector
@@ -36,9 +37,6 @@ class MCPProtocolDetector(BaseDetector):
                 re.compile(r"tool\s+(?:does\s+not|doesn'?t)\s+exist", re.IGNORECASE),
                 re.compile(r"unrecognized\s+tool", re.IGNORECASE),
                 re.compile(r"method\s+not\s+found", re.IGNORECASE),
-                re.compile(r"file\s+not\s+found", re.IGNORECASE),
-                re.compile(r"path\s+not\s+found", re.IGNORECASE),
-                re.compile(r"no\s+such\s+file", re.IGNORECASE),
             ],
             "severity_weight": 20,
             "description": "Tool discovery failure",
@@ -217,7 +215,17 @@ class MCPProtocolDetector(BaseDetector):
             return DetectionResult.no_issue(self.name)
 
         # Filter to error spans
-        error_spans = [s for s in tool_spans if s.status.is_failure]
+        # A call that failed and then worked was put right by the agent
+        last_success: dict[str, datetime] = {}
+        for s in tool_spans:
+            if not s.status.is_failure:
+                last_success[s.name] = max(s.start_time, last_success.get(s.name, s.start_time))
+        error_spans = [
+            s
+            for s in tool_spans
+            if s.status.is_failure
+            and not (s.name in last_success and last_success[s.name] > s.start_time)
+        ]
         if not error_spans:
             return DetectionResult.no_issue(self.name)
 

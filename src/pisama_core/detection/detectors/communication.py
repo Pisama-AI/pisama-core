@@ -77,8 +77,14 @@ class CommunicationDetector(BaseDetector):
                 return None
             explanation = "Response does not match the explicitly requested literal."
         elif self._json_contract(sender_message):
+            body = receiver_response
+            fenced = re.fullmatch(
+                r"\s*```(?:json)?\s*\n(.*?)\n?\s*```\s*", body, re.DOTALL | re.IGNORECASE
+            )
+            if fenced and not re.search(r"\bonly\b", sender_message, re.IGNORECASE):
+                body = fenced.group(1)
             try:
-                json.loads(receiver_response, parse_constant=_reject_non_json_constant)
+                json.loads(body, parse_constant=_reject_non_json_constant)
                 return None
             except (json.JSONDecodeError, ValueError):
                 kind = "format_mismatch"

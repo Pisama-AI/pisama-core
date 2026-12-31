@@ -108,7 +108,7 @@ class OverflowDetector(BaseDetector):
     """Detects context window exhaustion in agent conversations.
 
     This detector identifies:
-    - High context window usage (warning at 50%, critical at 85%)
+    - High context window usage (warning at 80%, critical at 85%)
     - Imminent overflow (>95% usage)
     - Estimated turns until overflow
     - Memory leak patterns (monotonic token growth)
@@ -124,7 +124,7 @@ class OverflowDetector(BaseDetector):
     realtime_capable = True
 
     # Thresholds
-    warning_threshold: float = 0.50
+    warning_threshold: float = 0.80
     critical_threshold: float = 0.85
     overflow_threshold: float = 0.95
 

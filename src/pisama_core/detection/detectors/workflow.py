@@ -57,8 +57,8 @@ class WorkflowDetector(BaseDetector):
     async def detect(self, trace: Trace) -> DetectionResult:
         """Detect workflow issues in a trace.
 
-        Builds a workflow graph from trace spans and analyzes topology.
-        Also supports direct workflow_definition input via trace metadata.
+        Judges the topology of the workflow definition that the trace carries in
+        ``metadata.custom["workflow_definition"]``. Silent without one.
         """
         # Check for golden-dataset-style input in metadata
         workflow_def = trace.metadata.custom.get("workflow_definition", "")
@@ -67,37 +67,14 @@ class WorkflowDetector(BaseDetector):
         if workflow_def or execution_result:
             nodes = self._nodes_from_definition(workflow_def, execution_result)
         else:
-            nodes = self._nodes_from_trace(trace)
+            # A recorded run is not a design. Its steps say what happened, not
+            # which steps can be reached or where the workflow may end.
+            return DetectionResult.no_issue(self.name)
 
         if not nodes:
             return DetectionResult.no_issue(self.name)
 
         return self._analyze_workflow(nodes)
-
-    def _nodes_from_trace(self, trace: Trace) -> list[WorkflowNode]:
-        """Build workflow nodes from trace spans."""
-        spans = sorted(trace.spans, key=lambda s: s.start_time)
-        if not spans:
-            return []
-
-        nodes: list[WorkflowNode] = []
-        for i, span in enumerate(spans):
-            incoming = [spans[i - 1].name] if i > 0 else []
-            outgoing = [spans[i + 1].name] if i < len(spans) - 1 else []
-
-            nodes.append(
-                WorkflowNode(
-                    id=span.span_id,
-                    name=span.name,
-                    node_type=str(span.kind),
-                    incoming=incoming,
-                    outgoing=outgoing,
-                    has_error_handler="error" in str(span.attributes),
-                    is_terminal=(i == len(spans) - 1),
-                )
-            )
-
-        return nodes
 
     def _nodes_from_definition(
         self,
@@ -326,7 +303,11 @@ class WorkflowDetector(BaseDetector):
         nodes: list[WorkflowNode],
         forward: dict[str, list[str]],
     ) -> list[str]:
-        """Detect self-loops and cycles in the workflow graph."""
+        """Detect cycles that never lead to an end of the workflow.
+
+        A retry or review cycle with a way out is ordinary design.
+        """
+        ends = {n.id for n in nodes if n.is_terminal or not forward.get(n.id)}
         risky: list[str] = []
 
         # Self-loops
@@ -349,7 +330,7 @@ class WorkflowDetector(BaseDetector):
                 if find_cycles(node.id, set()):
                     risky.append(node.id)
 
-        return list(set(risky))
+        return [r for r in risky if not ends & self._find_reachable(r, forward)]
 
     def _detect_bottlenecks(
         self,

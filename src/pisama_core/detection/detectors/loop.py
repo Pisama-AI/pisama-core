@@ -10,9 +10,10 @@ from pisama_core.detection.result import DetectionResult, FixType
 from pisama_core.traces.enums import Platform, SpanKind
 from pisama_core.traces.models import Span, Trace
 
-# A tool result that carries nothing new: an error, or an empty result.
+# A tool result that carries nothing new: an error, or an empty result. Not a blank
+# one, since commands like "mv" print nothing when they work.
 _EMPTY_RESULT = re.compile(
-    r"^\s*(?:$|\[\s*\]|\{\s*\}|null|none|error\b|failed\b|not found\b"
+    r"^\s*(?:\[\s*\]|\{\s*\}|null|none|error\b|failed\b|not found\b"
     r"|no (?:\w+ ){0,2}(?:results?|matches|match|data|records?|entries)\b)",
     re.IGNORECASE,
 )
@@ -88,6 +89,21 @@ def _call_key(span: Span) -> tuple[str, str]:
     if call_input is None:
         return span.name, ""
     return span.name, json.dumps(_without_counters(call_input), sort_keys=True, default=str)
+
+
+def _progress_key(span: Span) -> tuple[str, str]:
+    """Like ``_call_key``, but the same call with a new answer is a new step.
+
+    Asking for a price or a build status again and getting news is not a loop, and
+    neither is waiting for a job that still runs.
+    """
+    name, key = _call_key(span)
+    if _failed(span) or _is_blank(span.output_data):
+        return name, key
+    answer = json.dumps(_without_counters(span.output_data), sort_keys=True, default=str)
+    if len(answer) < 200 and _STILL_WAITING.search(answer):
+        return name, f"waiting {span.span_id}"
+    return name, f"{key} {answer}"
 
 
 def _step_key(span: Span) -> tuple[str, str] | None:
@@ -224,7 +240,7 @@ class LoopDetector(BaseDetector):
 
         # Sort by time
         sorted_spans = sorted(tool_spans, key=lambda s: s.start_time)
-        tool_sequence = [_call_key(s) for s in sorted_spans]
+        tool_sequence = [_progress_key(s) for s in sorted_spans]
 
         issues: list[str] = []
         severity = 0
@@ -232,7 +248,19 @@ class LoopDetector(BaseDetector):
 
         # Check consecutive repetitions
         consecutive = self._check_consecutive(tool_sequence)
-        if consecutive["count"] >= warn_threshold:
+        # Looking in three places that turn out empty is a search, so calls that
+        # differ need the higher count.
+        run = sorted_spans[consecutive["start"] : consecutive["start"] + consecutive["count"]]
+        same_call = (
+            len(
+                {
+                    json.dumps(_without_counters(_tool_input(s)), sort_keys=True, default=str)
+                    for s in run
+                }
+            )
+            == 1
+        )
+        if consecutive["count"] >= (warn_threshold if same_call else crit_threshold):
             if consecutive["count"] >= crit_threshold:
                 severity += 50
             else:
@@ -354,11 +382,12 @@ class LoopDetector(BaseDetector):
     def _check_consecutive(self, sequence: list[tuple[str, str]]) -> dict[str, Any]:
         """Check for consecutive repetitions."""
         if not sequence:
-            return {"count": 0, "tool": None}
+            return {"count": 0, "tool": None, "start": 0}
 
         max_count = 1
         max_tool = sequence[0]
         current_count = 1
+        start = 0
 
         for i in range(1, len(sequence)):
             if sequence[i] == sequence[i - 1]:
@@ -366,10 +395,11 @@ class LoopDetector(BaseDetector):
                 if current_count > max_count:
                     max_count = current_count
                     max_tool = sequence[i]
+                    start = i - current_count + 1
             else:
                 current_count = 1
 
-        return {"count": max_count, "tool": max_tool[0]}
+        return {"count": max_count, "tool": max_tool[0], "start": start}
 
     def _detect_cycle(self, sequence: list[tuple[str, str]]) -> dict[str, Any] | None:
         """Detect cyclic patterns (A -> B -> A -> B)."""
