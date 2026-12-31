@@ -23,6 +23,16 @@ _EMPTY_RESULT = re.compile(
 _STILL_WAITING = re.compile(
     r"\b(?:running|pending|queued|waiting|in[ _]progress|not ready|starting)\b", re.IGNORECASE
 )
+# These words are also used for other things ("the building has 5 floors"), so they
+# count only as the first word of the answer, after "still" or as the value of a status field.
+_WAITING_STATUS = re.compile(
+    r"(?:^\s*|\bstill\s+|\b(?:status|state|phase)[\"']?\s*[:=]\s*[\"']?)"
+    r"(?:processing|building|deploying|loading|scheduled|initiali[sz]ing|provisioning|preparing"
+    r"|uploading|downloading|exporting|importing|indexing|training|syncing|creating|updating)\b",
+    re.IGNORECASE,
+)
+# "step 3 of 9" in an answer tells how far a job is. "attempt 3 of 9" does not.
+_STAGE = re.compile(r"\b(?:step|stage|phase|part)\s*\d+\s*(?:/|of)\s*\d+", re.IGNORECASE)
 
 # Fields that only number or time a step. "attempt 3" of a call is still that call.
 _COUNTER_FIELD = re.compile(
@@ -67,6 +77,20 @@ def _output_text(span: Span) -> str:
     return text if isinstance(text, str) else ""
 
 
+def _answer_key(span: Span) -> str:
+    """The answer of a call without counters, but with how far a job got."""
+    answer = json.dumps(_without_counters(span.output_data), sort_keys=True, default=str)
+    return " ".join([answer, *_STAGE.findall(_output_text(span))])
+
+
+def _waits(span: Span) -> bool:
+    """True if the answer says that something is still under way."""
+    answer = json.dumps(span.output_data, default=str)
+    if len(answer) >= 200:
+        return False
+    return bool(_STILL_WAITING.search(answer) or _WAITING_STATUS.search(_output_text(span)))
+
+
 def _failed(span: Span) -> bool:
     output = span.output_data or {}
     text = next((output[k] for k in ("content", "output", "result") if k in output), None)
@@ -100,10 +124,9 @@ def _progress_key(span: Span) -> tuple[str, str]:
     name, key = _call_key(span)
     if _failed(span) or _is_blank(span.output_data):
         return name, key
-    answer = json.dumps(_without_counters(span.output_data), sort_keys=True, default=str)
-    if len(answer) < 200 and _STILL_WAITING.search(answer):
+    if _waits(span):
         return name, f"waiting {span.span_id}"
-    return name, f"{key} {answer}"
+    return name, f"{key} {_answer_key(span)}"
 
 
 def _step_key(span: Span) -> tuple[str, str] | None:
@@ -116,10 +139,9 @@ def _step_key(span: Span) -> tuple[str, str] | None:
         call_input = _tool_input(span)
         if call_input is None or _is_blank(span.output_data):
             return None
-        parts = [_without_counters(call_input), _without_counters(span.output_data)]
-        answer = json.dumps(span.output_data, default=str)
-        if len(answer) < 200 and _STILL_WAITING.search(answer):
+        if _waits(span):
             return None
+        parts = [_without_counters(call_input), _answer_key(span)]
     else:
         text = _output_text(span)
         if len(text) < 20:

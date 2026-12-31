@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-31
+
+### Changed
+
+- The README counts 2,784 more public runs (BFCL multi-turn, 14 models). There `loop`
+  flags 18 of 779 passed runs, 15 of them from one model that repeats lookups, and 101 of
+  2,005 failed ones.
+
+### Fixed
+
+- `loop` no longer flags waiting for a job whose answer is "processing", "building" or a
+  similar status, or "step 3 of 9" and then "step 4 of 9".
+- `injection` no longer hangs on long texts. A step with 100,000 empty lines, or with a
+  hundred thousand characters on one line (a minified file, for example), could hold the
+  whole analysis for minutes. Its findings are the same on the 36,722 texts we compared.
+
 ## [1.13.0] - 2026-12-31
 
 The detectors that were on by default in 1.12.0 were measured on new cases that
@@ -50,9 +66,11 @@ the ones that stay on were repaired.
 
 ## [1.12.0] - 2026-12-30
 
-Healthy runs are no longer flagged. On 40 stored real agent runs, 1.11.0 reported
-a finding for every one of them, and for six small runs that did exactly what was
-asked. The default detectors now report none on either set.
+Far fewer false findings. 1.11.0 reported a finding for each of six small runs that
+did exactly what was asked, and for each of 40 recorded agent runs. The default
+detectors now report none on either set. The 40 are not all good runs: one failed to
+start its model, and Claude's reading of the other 39 final answers found a mistake in
+23. The default detectors do not look for wrong answers, so they miss those.
 
 ### Changed
 

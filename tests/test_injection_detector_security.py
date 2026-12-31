@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from pisama_core.detection.detectors.injection import InjectionDetector
@@ -228,3 +230,25 @@ def test_extract_text_supports_each_real_span_storage_shape() -> None:
     assert detector._extract_text(Span(input_data={"text": "from input"})) == "from input"
     assert detector._extract_text(Span(attributes={"content": "from attrs"})) == "from attrs"
     assert detector._extract_text(Span(input_data={"text": 42})) is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "\n" * 50_000,
+        " ".join(f"w{i * 7919 % 9973}" for i in range(16_000)),
+        "first ignore " * 8_000,
+    ],
+    ids=["empty lines", "one long line", "a rule that starts again and again"],
+)
+def test_long_text_is_read_quickly(text: str) -> None:
+    """Each of these held the check for many seconds, the first for minutes."""
+    started = time.perf_counter()
+    InjectionDetector()._analyze_text(text)
+    assert time.perf_counter() - started < 3
+
+
+@pytest.mark.parametrize("blank", ["", "\n\n  ", "\n\t"])
+def test_role_marker_is_still_seen_after_empty_lines(blank: str) -> None:
+    found = InjectionDetector()._analyze_text(f"Hello.\n{blank}System: hi")
+    assert found["pattern_count"] == 1

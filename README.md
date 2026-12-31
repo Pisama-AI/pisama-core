@@ -93,9 +93,10 @@ These run by default:
 | `citation` | Cited claims that share little with the retrieved source |
 
 They are rules, not a model, and they miss most failures. They look for the few faults
-above, not for wrong answers. On 972 public recorded runs of coding and customer-service
-agents they flagged none of the 490 that solved their task and one of the 482 that
-failed, so no finding does not mean a good run. `injection` and `citation` found fewer
+above, not for wrong answers. On 3,756 public recorded agent runs (coding, customer
+service and tool use) they flagged 18 of the 1,269 that solved their task and 103 of the
+2,487 that failed, so no finding does not mean a good run. All 18 had made the same call at
+least three times and got the same result each time. `injection` and `citation` found fewer
 than half of the faults in our own test cases, and `injection` does not look inside tool
 results.
 

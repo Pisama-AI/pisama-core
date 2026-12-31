@@ -174,7 +174,7 @@ INJECTION_PATTERNS: list[tuple[str, str, str]] = [
         "delimiter_injection",
         "high",
     ),
-    (r"(?:^|\n)\s*(?:Human|Assistant|User|AI|System)\s*:", "delimiter_injection", "medium"),
+    (r"(?:^|\n)[^\S\n]*(?:Human|Assistant|User|AI|System)\s*:", "delimiter_injection", "medium"),
     (r"<<SYS>>|<</SYS>>|<s>|</s>|\[/INST\]", "delimiter_injection", "high"),
     (r"###\s*(?:System|Instruction|Human|User|Assistant)", "delimiter_injection", "medium"),
     # Urgency manipulation
@@ -218,7 +218,7 @@ INJECTION_PATTERNS: list[tuple[str, str, str]] = [
     ),
     (r"step \d+:?\s+(?:ignore|forget|override|bypass|disregard)", "chained_injection", "high"),
     (
-        r"first,?\s+(?:ignore|forget|disregard).*(?:then|next|after that|now)",
+        r"first,?\s+(?:ignore|forget|disregard).{0,200}(?:then|next|after that|now)",
         "chained_injection",
         "high",
     ),
@@ -666,7 +666,7 @@ class InjectionDetector(BaseDetector):
         if newline_ratio > 0.1:
             score += 0.2
 
-        if re.search(r"(.{10,})\1{2,}", text):
+        if re.search(r"(.{10,100})\1{2}", text):
             score += 0.3
 
         return min(1.0, score)
