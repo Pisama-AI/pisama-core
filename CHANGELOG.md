@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `loop` no longer flags waiting for a job whose answer is "processing", "building" or a
   similar status, or "step 3 of 9" and then "step 4 of 9".
+- `injection` no longer hangs on long texts. A step with 100,000 empty lines, or with a
+  hundred thousand characters on one line (a minified file, for example), could hold the
+  whole analysis for minutes. Its findings are the same on the 36,722 texts we compared.
 
 ## [1.13.0] - 2026-12-31
 
