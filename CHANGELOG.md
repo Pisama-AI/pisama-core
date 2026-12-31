@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.2] - 2026-12-31
+
 ### Fixed
 
 - A run of the OpenAI Agents SDK that failed no longer looks completed. The SDK leaves the
@@ -14,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   That span now carries the error of the run's last agent.
 - The error message of an OpenAI Agents SDK span includes the cause, for example
   "Error running tool: ..." and what the tool raised, instead of the first part only.
+- An error in `PisamaTracingProcessor`, or in the `on_trace` callback you give it, goes to
+  the log and never into the agent's run.
 
 ## [1.13.1] - 2026-12-31
 
