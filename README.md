@@ -6,7 +6,7 @@
 [![CI](https://github.com/Pisama-AI/pisama-core/actions/workflows/ci.yml/badge.svg)](https://github.com/Pisama-AI/pisama-core/actions/workflows/ci.yml)
 [![Downloads](https://img.shields.io/pypi/dm/pisama-core)](https://pypistats.org/packages/pisama-core)
 
-Detection, scoring, and healing engine for AI agent systems. Detect failure modes like infinite loops, hallucinations, cost overruns, and coordination breakdowns in your LLM agents, entirely offline, no API keys required. Each detector reports whether it found its failure mode, with a severity and a heuristic confidence. Treat a finding as something to check.
+Detection, scoring, and healing engine for AI agent systems. Detect failure modes like infinite loops, prompt injection, broken response contracts and context overflow in your LLM agents, entirely offline, no API keys required. Each detector reports whether it found its failure mode, with a severity and a heuristic confidence. Treat a finding as something to check.
 
 Part of the [Pisama](https://pisama.ai) platform for single-agent, multi-agent, and sub-agent failure detection.
 
@@ -80,22 +80,37 @@ We read every email. If you are using `pisama-core`, even just trying it out, wr
 
 ## Built-in Detectors
 
+These run by default:
+
 | Detector | What it catches |
 |----------|----------------|
-| **Loop** | The same call repeated (same tool, same input), cyclic patterns (A->B->A->B), retries that return nothing |
-| **Repetition** | Similar actions with slight variations, tool dominance |
-| **Cost** | Token budget overruns, excessive LLM/tool calls |
-| **Hallucination** | Failed file operations, error rate spikes |
-| **Coordination** | Message storms, agent imbalance, handoff loops |
+| `loop` | The same call repeated (same tool, same input, same answer), cyclic patterns (A->B->A->B), retries that return nothing |
+| `overflow` | A model call that nearly fills the context window, or that the provider refused as too long |
+| `communication` | An explicit "reply with JSON" or "reply with exactly X" request that was not followed |
+| `mcp_protocol` | Tool calls that failed on sign-in, arguments or protocol and never worked afterwards |
+| `injection` | Common prompt injection and jailbreak phrases in what goes into the agent |
+| `workflow` | Cycles without a way out, in traces that carry a workflow definition |
+| `citation` | Cited claims that share little with the retrieved source |
+
+They are rules, not a model, and they miss most failures. They look for the few faults
+above, not for wrong answers. On 972 public recorded runs of coding and customer-service
+agents they flagged none of the 490 that solved their task and one of the 482 that
+failed, so no finding does not mean a good run. `injection` and `citation` found fewer
+than half of the faults in our own test cases, and `injection` does not look inside tool
+results.
 
 All detectors support both **batch analysis** (full trace) and **real-time hooks** (per-span).
 
 ### Opt-in detectors
 
-Ten detectors do not run by default, because they also flag runs in which nothing went wrong:
-`approval_bypass`, `completion`, `context`, `decomposition`, `derailment`,
-`exploration_safety`, `model_selection`, `persona_drift`, `reasoning_consistency`
-and `task_starvation`. Treat their findings as something to review, not as an alert.
+These 25 detectors do not run by default. Most of them also flag runs in which nothing went wrong:
+`approval_bypass`, `completion`, `context`, `convergence`, `coordination`, `corruption`,
+`cost`, `critic_quality`, `decomposition`, `derailment`,
+`entity_confusion`, `escalation_loop`,
+`exploration_safety`, `hallucination`, `memory_staleness`, `model_selection`,
+`parallel_consistency`, `persona_drift`, `propagation`, `reasoning_consistency`,
+`repetition`, `routing`, `specification`, `task_starvation` and `withholding`.
+Treat their findings as something to review, not as an alert.
 Turn one on by name, for every analysis in the process:
 
 ```python

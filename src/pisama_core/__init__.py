@@ -20,7 +20,7 @@ from importlib.metadata import version as _pkg_version
 try:
     __version__ = _pkg_version("pisama-core")
 except PackageNotFoundError:  # editable install without metadata
-    __version__ = "1.12.0"
+    __version__ = "1.13.0"
 
 # Traces
 # Adapters

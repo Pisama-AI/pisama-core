@@ -75,8 +75,8 @@ _BUILTIN_DETECTORS = [
     ExplorationSafetyDetector(),
 ]
 
-# These judge a step by comparing words or names, and flag runs in which nothing
-# went wrong. They only run when asked for: name them explicitly, or call
+# These judge a step by comparing words, names or counts, and flag runs in which
+# nothing went wrong. They only run when asked for: name them explicitly, or call
 # ``registry.enable("derailment")``. Before moving one back to the default set,
 # show that tests/test_healthy_runs.py still passes with it on.
 OPT_IN_DETECTORS = frozenset(
@@ -84,13 +84,28 @@ OPT_IN_DETECTORS = frozenset(
         "approval_bypass",
         "completion",
         "context",
+        "convergence",
+        "coordination",
+        "corruption",
+        "cost",
+        "critic_quality",
         "decomposition",
         "derailment",
+        "entity_confusion",
+        "escalation_loop",
         "exploration_safety",
+        "hallucination",
+        "memory_staleness",
         "model_selection",
+        "parallel_consistency",
         "persona_drift",
+        "propagation",
         "reasoning_consistency",
+        "repetition",
+        "routing",
+        "specification",
         "task_starvation",
+        "withholding",
     }
 )
 
