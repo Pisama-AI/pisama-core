@@ -1,0 +1,327 @@
+{
+  "limit": {
+    "trace": {
+      "object": "trace",
+      "id": "trace_855a498ab8844b009644dbb24aecf7ba",
+      "workflow_name": "Agent workflow",
+      "group_id": null,
+      "metadata": null
+    },
+    "spans": [
+      {
+        "object": "trace.span",
+        "id": "span_22a72520950748f892bd9276",
+        "trace_id": "trace_855a498ab8844b009644dbb24aecf7ba",
+        "parent_id": "span_a6fec45a3207402183a30b19",
+        "started_at": "2026-12-31T20:11:20.488961+00:00",
+        "ended_at": "2026-12-31T20:11:20.565747+00:00",
+        "span_data": {
+          "type": "response",
+          "response_id": "resp_0",
+          "usage": {
+            "requests": 1,
+            "input_tokens": 50,
+            "output_tokens": 20,
+            "total_tokens": 70,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "cache_write_tokens_details": null
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          }
+        },
+        "error": null
+      },
+      {
+        "object": "trace.span",
+        "id": "span_8a09c9b8837a4cafaa59a81d",
+        "trace_id": "trace_855a498ab8844b009644dbb24aecf7ba",
+        "parent_id": "span_a6fec45a3207402183a30b19",
+        "started_at": "2026-12-31T20:11:20.566564+00:00",
+        "ended_at": "2026-12-31T20:11:20.567298+00:00",
+        "span_data": {
+          "type": "function",
+          "name": "lookup",
+          "input": "{\"q\": \"item 0\"}",
+          "output": "nothing found",
+          "mcp_data": null
+        },
+        "error": null
+      },
+      {
+        "object": "trace.span",
+        "id": "span_a6fec45a3207402183a30b19",
+        "trace_id": "trace_855a498ab8844b009644dbb24aecf7ba",
+        "parent_id": "span_8235c023248642ab889c018d",
+        "started_at": "2026-12-31T20:11:20.488362+00:00",
+        "ended_at": "2026-12-31T20:11:20.567495+00:00",
+        "span_data": {
+          "type": "custom",
+          "name": "turn",
+          "data": {
+            "sdk_span_type": "turn",
+            "turn": 1,
+            "agent_name": "finder",
+            "usage": {
+              "input_tokens": 50,
+              "output_tokens": 20,
+              "cached_input_tokens": 0,
+              "cache_write_input_tokens": 0
+            }
+          }
+        },
+        "error": null
+      },
+      {
+        "object": "trace.span",
+        "id": "span_38683726f5d14b93a73e5805",
+        "trace_id": "trace_855a498ab8844b009644dbb24aecf7ba",
+        "parent_id": "span_f6487b8918814b06b5e144c4",
+        "started_at": "2026-12-31T20:11:20.568062+00:00",
+        "ended_at": "2026-12-31T20:11:20.610256+00:00",
+        "span_data": {
+          "type": "response",
+          "response_id": "resp_1",
+          "usage": {
+            "requests": 1,
+            "input_tokens": 50,
+            "output_tokens": 20,
+            "total_tokens": 70,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "cache_write_tokens_details": null
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          }
+        },
+        "error": null
+      },
+      {
+        "object": "trace.span",
+        "id": "span_fefa3102f15146fba578cf32",
+        "trace_id": "trace_855a498ab8844b009644dbb24aecf7ba",
+        "parent_id": "span_f6487b8918814b06b5e144c4",
+        "started_at": "2026-12-31T20:11:20.611098+00:00",
+        "ended_at": "2026-12-31T20:11:20.611913+00:00",
+        "span_data": {
+          "type": "function",
+          "name": "lookup",
+          "input": "{\"q\": \"item 1\"}",
+          "output": "nothing found",
+          "mcp_data": null
+        },
+        "error": null
+      },
+      {
+        "object": "trace.span",
+        "id": "span_f6487b8918814b06b5e144c4",
+        "trace_id": "trace_855a498ab8844b009644dbb24aecf7ba",
+        "parent_id": "span_8235c023248642ab889c018d",
+        "started_at": "2026-12-31T20:11:20.567610+00:00",
+        "ended_at": "2026-12-31T20:11:20.612068+00:00",
+        "span_data": {
+          "type": "custom",
+          "name": "turn",
+          "data": {
+            "sdk_span_type": "turn",
+            "turn": 2,
+            "agent_name": "finder",
+            "usage": {
+              "input_tokens": 50,
+              "output_tokens": 20,
+              "cached_input_tokens": 0,
+              "cache_write_input_tokens": 0
+            }
+          }
+        },
+        "error": null
+      },
+      {
+        "object": "trace.span",
+        "id": "span_8235c023248642ab889c018d",
+        "trace_id": "trace_855a498ab8844b009644dbb24aecf7ba",
+        "parent_id": "span_46ced689b04e40b582741ae1",
+        "started_at": "2026-12-31T20:11:20.488311+00:00",
+        "ended_at": "2026-12-31T20:11:20.612259+00:00",
+        "span_data": {
+          "type": "agent",
+          "name": "finder",
+          "handoffs": [],
+          "tools": [
+            "lookup"
+          ],
+          "output_type": "str"
+        },
+        "error": {
+          "message": "Max turns exceeded",
+          "data": {
+            "max_turns": 2
+          }
+        }
+      },
+      {
+        "object": "trace.span",
+        "id": "span_46ced689b04e40b582741ae1",
+        "trace_id": "trace_855a498ab8844b009644dbb24aecf7ba",
+        "parent_id": null,
+        "started_at": "2026-12-31T20:11:20.488211+00:00",
+        "ended_at": "2026-12-31T20:11:20.612291+00:00",
+        "span_data": {
+          "type": "custom",
+          "name": "task",
+          "data": {
+            "sdk_span_type": "task",
+            "name": "Agent workflow",
+            "usage": {
+              "input_tokens": 100,
+              "output_tokens": 40,
+              "cached_input_tokens": 0,
+              "cache_write_input_tokens": 0,
+              "requests": 2,
+              "total_tokens": 140
+            }
+          }
+        },
+        "error": null
+      }
+    ]
+  },
+  "crash": {
+    "trace": {
+      "object": "trace",
+      "id": "trace_2c4c6bf025924e648785f1a72121ce37",
+      "workflow_name": "Agent workflow",
+      "group_id": null,
+      "metadata": null
+    },
+    "spans": [
+      {
+        "object": "trace.span",
+        "id": "span_11c84ae085d64c349530a8c6",
+        "trace_id": "trace_2c4c6bf025924e648785f1a72121ce37",
+        "parent_id": "span_97e5c14368654d0388b867c7",
+        "started_at": "2026-12-31T20:11:20.623718+00:00",
+        "ended_at": "2026-12-31T20:11:20.626530+00:00",
+        "span_data": {
+          "type": "response",
+          "response_id": "resp_0",
+          "usage": {
+            "requests": 1,
+            "input_tokens": 50,
+            "output_tokens": 20,
+            "total_tokens": 70,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "cache_write_tokens_details": null
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          }
+        },
+        "error": null
+      },
+      {
+        "object": "trace.span",
+        "id": "span_785eab70dfb24e0084100e93",
+        "trace_id": "trace_2c4c6bf025924e648785f1a72121ce37",
+        "parent_id": "span_97e5c14368654d0388b867c7",
+        "started_at": "2026-12-31T20:11:20.627112+00:00",
+        "ended_at": "2026-12-31T20:11:20.627779+00:00",
+        "span_data": {
+          "type": "function",
+          "name": "lookup",
+          "input": "{\"q\": \"item 0\"}",
+          "output": null,
+          "mcp_data": null
+        },
+        "error": {
+          "message": "Error running tool",
+          "data": {
+            "tool_name": "lookup",
+            "error": "'no such item 0'"
+          }
+        }
+      },
+      {
+        "object": "trace.span",
+        "id": "span_97e5c14368654d0388b867c7",
+        "trace_id": "trace_2c4c6bf025924e648785f1a72121ce37",
+        "parent_id": "span_2ce1943872804b939f67d329",
+        "started_at": "2026-12-31T20:11:20.623256+00:00",
+        "ended_at": "2026-12-31T20:11:20.627963+00:00",
+        "span_data": {
+          "type": "custom",
+          "name": "turn",
+          "data": {
+            "sdk_span_type": "turn",
+            "turn": 1,
+            "agent_name": "finder",
+            "usage": {
+              "input_tokens": 50,
+              "output_tokens": 20,
+              "cached_input_tokens": 0,
+              "cache_write_input_tokens": 0
+            }
+          }
+        },
+        "error": null
+      },
+      {
+        "object": "trace.span",
+        "id": "span_2ce1943872804b939f67d329",
+        "trace_id": "trace_2c4c6bf025924e648785f1a72121ce37",
+        "parent_id": "span_d3912a15733a492f94f32015",
+        "started_at": "2026-12-31T20:11:20.623202+00:00",
+        "ended_at": "2026-12-31T20:11:20.628035+00:00",
+        "span_data": {
+          "type": "agent",
+          "name": "finder",
+          "handoffs": [],
+          "tools": [
+            "lookup"
+          ],
+          "output_type": "str"
+        },
+        "error": {
+          "message": "Error in agent run",
+          "data": {
+            "error": "Error running tool lookup: 'no such item 0'"
+          }
+        }
+      },
+      {
+        "object": "trace.span",
+        "id": "span_d3912a15733a492f94f32015",
+        "trace_id": "trace_2c4c6bf025924e648785f1a72121ce37",
+        "parent_id": null,
+        "started_at": "2026-12-31T20:11:20.622985+00:00",
+        "ended_at": "2026-12-31T20:11:20.628059+00:00",
+        "span_data": {
+          "type": "custom",
+          "name": "task",
+          "data": {
+            "sdk_span_type": "task",
+            "name": "Agent workflow",
+            "usage": {
+              "input_tokens": 50,
+              "output_tokens": 20,
+              "cached_input_tokens": 0,
+              "cache_write_input_tokens": 0,
+              "requests": 1,
+              "total_tokens": 70
+            }
+          }
+        },
+        "error": null
+      }
+    ]
+  }
+}

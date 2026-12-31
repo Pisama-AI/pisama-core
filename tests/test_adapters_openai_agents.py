@@ -181,6 +181,36 @@ class TestToolsAndErrors:
         assert span.status == SpanStatus.IN_PROGRESS
 
 
+class TestHowARunEnded:
+    """`openai_agents_failed_runs.json` holds two runs of openai-agents 0.30.0 with a
+    stand-in model: one reaches `max_turns`, in the other a tool raises."""
+
+    @pytest.fixture
+    def runs(self):
+        return json.loads((FIXTURE.parent / "openai_agents_failed_runs.json").read_text())
+
+    @pytest.mark.parametrize(
+        ("run", "said"),
+        [
+            ("limit", "Max turns exceeded"),
+            ("crash", "Error in agent run: Error running tool lookup: 'no such"),
+        ],
+    )
+    def test_the_whole_run_says_what_ended_it(self, runs, run, said):
+        trace = parse_agents_trace(runs[run]["trace"], runs[run]["spans"])
+        (task,) = [s for s in trace.spans if s.parent_id is None]
+        assert task.status == SpanStatus.ERROR
+        assert task.error_message.startswith(said)
+
+    def test_an_agent_that_failed_before_the_last_one_does_not_count(self, runs):
+        spans = runs["limit"]["spans"]
+        failed = next(s for s in spans if s["span_data"]["type"] == "agent")
+        after = {**failed, "id": "span_after", "error": None, "started_at": failed["ended_at"]}
+        trace = parse_agents_trace(runs["limit"]["trace"], [after, *spans])
+        (task,) = [s for s in trace.spans if s.parent_id is None]
+        assert task.status == SpanStatus.OK
+
+
 class TestGuardrail:
     def test_triggered_guardrail_is_first_class(self, parsed):
         g = next(
