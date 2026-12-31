@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-31
+
 The detectors that were on by default in 1.12.0 were measured on new cases that
 nobody had used to tune them. Those that flagged ordinary runs are now opt-in, and
 the ones that stay on were repaired.
