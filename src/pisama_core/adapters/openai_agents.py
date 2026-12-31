@@ -103,8 +103,34 @@ def parse_agents_trace(
 
     for span in spans or []:
         parsed.spans.append(parse_agents_span(span, trace_id))
+    _carry_errors_to_tasks(parsed.spans)
 
     return parsed
+
+
+def _carry_errors_to_tasks(spans: list[Span]) -> None:
+    """Mark a run as failed when its last agent failed.
+
+    The SDK puts a run's error ("Max turns exceeded", for example) on the agent span
+    and leaves the `task` span around it without one, so the run looked completed.
+    An earlier agent that failed does not count: the run went on after it.
+    """
+    for task in spans:
+        if not _is_task(task) or task.status != SpanStatus.OK:
+            continue
+        agents = [s for s in spans if s.parent_id == task.span_id and s.kind == SpanKind.AGENT]
+        last = max(agents, key=lambda s: s.start_time, default=None)
+        if last is not None and last.status == SpanStatus.ERROR:
+            task.status = SpanStatus.ERROR
+            task.error_message = last.error_message
+
+
+def _is_task(span: Span) -> bool:
+    """Whether this is the span around a whole run, which the SDK exports as a `custom` one."""
+    data = (span.input_data or {}).get("data")
+    return span.kind == SpanKind.TASK or (
+        isinstance(data, dict) and data.get("sdk_span_type") == "task"
+    )
 
 
 def parse_agents_span(span: dict[str, Any], trace_id: Optional[str] = None) -> Span:
@@ -262,7 +288,13 @@ def _error_message(error: Any) -> Optional[str]:
     if isinstance(error, str):
         return error
     if isinstance(error, dict):
-        return error.get("message") or str(error)
+        message = error.get("message")
+        # The SDK's message is general ("Error running tool"); the cause is in its data.
+        data = error.get("data")
+        cause = data.get("error") if isinstance(data, dict) else None
+        if message and cause:
+            return f"{message}: {cause}"
+        return message or str(error)
     return str(error)
 
 
