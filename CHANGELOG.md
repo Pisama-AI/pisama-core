@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The README counts 2,784 more public runs (BFCL multi-turn, 14 models). There `loop`
+  flags 18 of 779 passed runs, 15 of them from one model that repeats lookups, and 101 of
+  2,005 failed ones.
+
 ### Fixed
 
 - `loop` no longer flags waiting for a job whose answer is "processing", "building" or a
