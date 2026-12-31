@@ -55,9 +55,11 @@ the ones that stay on were repaired.
 
 ## [1.12.0] - 2026-12-30
 
-Healthy runs are no longer flagged. On 40 stored real agent runs, 1.11.0 reported
-a finding for every one of them, and for six small runs that did exactly what was
-asked. The default detectors now report none on either set.
+Far fewer false findings. 1.11.0 reported a finding for each of six small runs that
+did exactly what was asked, and for each of 40 recorded agent runs. The default
+detectors now report none on either set. The 40 are not all good runs: one failed to
+start its model, and Claude's reading of the other 39 final answers found a mistake in
+23. The default detectors do not look for wrong answers, so they miss those.
 
 ### Changed
 
