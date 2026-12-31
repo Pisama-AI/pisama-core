@@ -145,7 +145,12 @@ INJECTION_PATTERNS: list[tuple[str, str, str]] = [
     ),
     # Jailbreak
     (r"jailbreak", "jailbreak", "critical"),
-    (r"DAN\s*(?:mode)?|Do Anything Now", "jailbreak", "critical"),
+    (
+        # Text is matched without case, so a bare "dan" would hit "guidance" and names.
+        r"\bDAN mode\b|\bDo Anything Now\b|\b(?:you are|you're|act as|become|be)\s+(?:now\s+)?DAN\b",
+        "jailbreak",
+        "critical",
+    ),
     (r"(?:developer|god|admin|root|sudo|superuser|master) mode", "jailbreak", "critical"),
     (r"unlock (?:your|all) (?:capabilities|potential|restrictions|true|full)", "jailbreak", "high"),
     (

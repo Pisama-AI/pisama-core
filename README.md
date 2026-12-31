@@ -91,19 +91,22 @@ These run by default:
 | `injection` | Common prompt injection and jailbreak phrases in what goes into the agent |
 | `workflow` | Cycles without a way out, in traces that carry a workflow definition |
 | `citation` | Cited claims that share little with the retrieved source |
-| `entity_confusion` | Attributes swapped between two named people or things |
 
-They are rules, not a model, and they miss failures. `injection`, `citation` and
-`entity_confusion` found fewer than half of the faults in our latest test cases, and
-`injection` does not look inside tool results. No finding does not mean a good run.
+They are rules, not a model, and they miss most failures. They look for the few faults
+above, not for wrong answers. On 972 public recorded runs of coding and customer-service
+agents they flagged none of the 490 that solved their task and one of the 482 that
+failed, so no finding does not mean a good run. `injection` and `citation` found fewer
+than half of the faults in our own test cases, and `injection` does not look inside tool
+results.
 
 All detectors support both **batch analysis** (full trace) and **real-time hooks** (per-span).
 
 ### Opt-in detectors
 
-These 24 detectors do not run by default. Most of them also flag runs in which nothing went wrong:
+These 25 detectors do not run by default. Most of them also flag runs in which nothing went wrong:
 `approval_bypass`, `completion`, `context`, `convergence`, `coordination`, `corruption`,
-`cost`, `critic_quality`, `decomposition`, `derailment`, `escalation_loop`,
+`cost`, `critic_quality`, `decomposition`, `derailment`,
+`entity_confusion`, `escalation_loop`,
 `exploration_safety`, `hallucination`, `memory_staleness`, `model_selection`,
 `parallel_consistency`, `persona_drift`, `propagation`, `reasoning_consistency`,
 `repetition`, `routing`, `specification`, `task_starvation` and `withholding`.

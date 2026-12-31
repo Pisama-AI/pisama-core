@@ -13,11 +13,11 @@ the ones that stay on were repaired.
 
 ### Changed
 
-- Fourteen more detectors are opt-in: `convergence`, `coordination`, `corruption`,
-  `cost`, `critic_quality`, `escalation_loop`, `hallucination`, `memory_staleness`,
+- Fifteen more detectors are opt-in: `convergence`, `coordination`, `corruption`,
+  `cost`, `critic_quality`, `entity_confusion`, `escalation_loop`, `hallucination`, `memory_staleness`,
   `parallel_consistency`, `propagation`, `repetition`, `routing`, `specification` and
-  `withholding`. Eight stay on: `citation`, `communication`, `entity_confusion`,
-  `injection`, `loop`, `mcp_protocol`, `overflow` and `workflow`. Examples of what the
+  `withholding`. Seven stay on: `citation`, `communication`, `injection`,
+  `loop`, `mcp_protocol`, `overflow` and `workflow`. Examples of what the
   others reported: the weather in two cities as a contradiction, a four-step pipeline
   as misrouting, a founding year as stale memory, a long run as a cost problem.
   `repetition` never reached the default reporting threshold in the new cases. If
@@ -29,11 +29,17 @@ the ones that stay on were repaired.
 - `mcp_protocol` ignores a failed call when the same tool works later in the run, and
   a file or path that does not exist.
 - `injection` reports one ordinary phrase ("act as", "from now on you", "translate
-  the following") below the default reporting threshold. Two of them still count.
+  the following") below the default reporting threshold. Two of them still count. The
+  "DAN" jailbreak rule no longer matches inside words such as "guidance" and
+  "redundant".
 - `workflow` only judges traces that carry a workflow definition, and accepts a cycle
   that has a way out.
 - `communication` accepts JSON in a code block unless the request says "only".
 - `overflow` warns from 80% of the context window instead of 50%.
+- On 972 public recorded runs with a known outcome (CodeScaleBench and tau-bench),
+  1.12.0 reported a finding for 90 of the 490 solved runs and 61 of the 482 failed ones.
+  This version reports none and one. `injection` and `entity_confusion` were changed
+  after the first 387 of these; the other 585 were then opened once and had no finding.
 - Known limits: on labelled examples `injection` finds 20 of 46 real attacks (1.12.0:
   22) and wrongly flags 0 of 54 ordinary texts (9), and finds 14 of 50 made-up ones
   (21). `workflow` finds 10 of 60 made-up faults (19); the nine it

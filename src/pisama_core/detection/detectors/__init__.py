@@ -91,6 +91,7 @@ OPT_IN_DETECTORS = frozenset(
         "critic_quality",
         "decomposition",
         "derailment",
+        "entity_confusion",
         "escalation_loop",
         "exploration_safety",
         "hallucination",
