@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `loop` no longer flags waiting for a job whose answer is "processing", "building" or a
+  similar status, or "step 3 of 9" and then "step 4 of 9".
+
 ## [1.13.0] - 2026-12-31
 
 The detectors that were on by default in 1.12.0 were measured on new cases that

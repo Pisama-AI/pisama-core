@@ -54,6 +54,12 @@ DENIED = "Permission denied: token has no write scope"
 
 HEALTHY = {
     "poll until done": _run(*[("export_status", {"id": 3}, p) for p in PROGRESS]),
+    "job that is processing": _run(*[("job", {"id": 3}, "processing")] * 6),
+    "job that is still exporting": _run(
+        *[("job", {"id": 3}, f"poll {i}: still exporting") for i in range(6)]
+    ),
+    "status field says building": _run(*[("deploy", {"id": 3}, '{"status": "BUILDING"}')] * 6),
+    "job that moves on a step": _run(*[("job", {"id": 3}, f"step {i} of 9") for i in range(1, 8)]),
     "poll with the same answer": _run(*[("ci", {"pr": 5}, "in progress")] * 9),
     "a value that changes": _run(
         *[("get_price", {"s": "A"}, p) for p in ("4.1", "4.2", "4.3", "4.4", "4.5")]
