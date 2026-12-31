@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-31
+
 ### Changed
 
 - The README counts 2,784 more public runs (BFCL multi-turn, 14 models). There `loop`
